@@ -7,6 +7,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { dashboardService } from '@/features/dashboard/services/dashboardService';
+import { useAuthStore } from '@/store/authStore';
+import { userCanOpenPath } from '@/features/resources/config/modules';
+import { formatCurrency, formatNumber } from '@/utils/formatters';
+import { formatJalaliMonth } from '@/utils/date';
 
 type DashboardMetricKey =
   | 'totalStudents'
@@ -48,6 +52,8 @@ const moduleCards: ModuleCard[] = [
 
 export function SuperAdminDashboard() {
   const { t, i18n } = useTranslation();
+  const user = useAuthStore((state) => state.user);
+  const canOpenPath = (path: string) => (user?.role === 'super_admin') || userCanOpenPath(user, path);
   const { data, isLoading, isError } = useQuery({
     queryKey: ['dashboard-full'],
     queryFn: dashboardService.summary
@@ -77,7 +83,7 @@ export function SuperAdminDashboard() {
   }
 
   const chartData = data.enrollmentTrend.map((item: { year: number; month: number; students: number; teachers: number }) => ({
-    month: new Date(item.year, item.month - 1, 1).toLocaleString(i18n.language, { month: 'short', year: 'numeric' }),
+    month: formatJalaliMonth(item.year, item.month, i18n.language),
     students: item.students,
     teachers: item.teachers
   }));
@@ -98,10 +104,10 @@ export function SuperAdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {moduleCards.map((card) => {
+        {moduleCards.filter((card) => canOpenPath(card.path)).map((card) => {
           const Icon = card.icon;
           const count = data[card.key];
-          const displayValue = card.currency ? `$${count.toLocaleString()}` : count.toLocaleString();
+          const displayValue = card.currency ? formatCurrency(count, i18n.resolvedLanguage) : formatNumber(count, i18n.resolvedLanguage);
 
           return (
             <Link key={`${card.key}-${card.path}`} to={card.path}>
@@ -158,26 +164,31 @@ export function SuperAdminDashboard() {
       <Card className="p-6">
         <h3 className="mb-4 text-xl font-semibold text-slate-100">{t('common.actions')}</h3>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Link to="/students">
+          {canOpenPath('/students') && <Link to="/students">
             <button className="w-full rounded-lg bg-blue-600 px-4 py-3 text-white transition-colors hover:bg-blue-700">
               {t('common.students')}
             </button>
-          </Link>
-          <Link to="/teachers">
+          </Link>}
+          {canOpenPath('/teachers') && <Link to="/teachers">
             <button className="w-full rounded-lg bg-green-600 px-4 py-3 text-white transition-colors hover:bg-green-700">
               {t('common.teachers')}
             </button>
-          </Link>
-          <Link to="/classes">
+          </Link>}
+          {canOpenPath('/classes') && <Link to="/classes">
             <button className="w-full rounded-lg bg-purple-600 px-4 py-3 text-white transition-colors hover:bg-purple-700">
               {t('common.classes')}
             </button>
-          </Link>
-          <Link to="/dashboard/manage-users">
+          </Link>}
+          {canOpenPath('/dashboard/manage-users') && <Link to="/dashboard/manage-users">
             <button className="w-full rounded-lg bg-orange-600 px-4 py-3 text-white transition-colors hover:bg-orange-700">
               {t('dashboard.manage_users')}
             </button>
-          </Link>
+          </Link>}
+          {canOpenPath('/payroll') && <Link to="/payroll">
+            <button className="w-full rounded-lg bg-cyan-600 px-4 py-3 text-white transition-colors hover:bg-cyan-700">
+              {t('common.payroll_tax')}
+            </button>
+          </Link>}
         </div>
       </Card>
     </div>

@@ -5,29 +5,33 @@ import mongoose from 'mongoose';
 import { UserService } from '../../services/userService';
 import { TeacherProfile } from '../../models/Teacher';
 import { User } from '../../models/User';
-import { authenticate } from '../../middlewares/auth';
+import { Student } from '../../models/Student';
+import { Subject } from '../../models/Subject';
+import { ClassModel } from '../../models/Class';
+import { authenticate, authorize } from '../../middlewares/auth';
 import { requireAdmin } from '../../middlewares/rbac';
 import { validate } from '../../middlewares/validate';
 import { teacherCreateLimiter } from '../../middlewares/rateLimiter';
 import { createError, createResponse } from '../../helpers/response';
+import { afghanPhoneField, personNameField } from '../../validators/fieldSchemas';
 
 const router = Router();
 const userService = new UserService();
 
 const createTeacherSchema = Joi.object({
   body: Joi.object({
-    name: Joi.string().optional(),
-    firstName: Joi.string().optional(),
-    lastName: Joi.string().optional(),
+    name: personNameField(false),
+    firstName: personNameField(false),
+    lastName: personNameField(false),
     email: Joi.string().email().required(),
-    password: Joi.string().min(4).max(32).required(),
-    phone: Joi.string().optional(),
+    password: Joi.string().min(8).max(64).required(),
+    phone: afghanPhoneField(false),
     profileImage: Joi.string().allow('', null).optional(),
-    whatsapp: Joi.string().optional(),
+    whatsapp: afghanPhoneField(false),
     address: Joi.string().optional(),
     gender: Joi.string().valid('male', 'female', 'other').optional(),
     branchId: Joi.string().hex().length(24).optional(),
-    salaryType: Joi.string().valid('fixed', 'percentage').required(),
+    salaryType: Joi.string().valid('fixed', 'percentage', 'fixed_plus_percentage').required(),
     salaryValue: Joi.number().min(0).optional(),
     fixedSalary: Joi.number().min(0).optional(),
     percentageRate: Joi.number().min(0).max(100).optional(),
@@ -48,18 +52,18 @@ const updateTeacherSchema = Joi.object({
     id: Joi.string().hex().length(24).required()
   }),
   body: Joi.object({
-    name: Joi.string().optional(),
-    firstName: Joi.string().optional(),
-    lastName: Joi.string().optional(),
+    name: personNameField(false),
+    firstName: personNameField(false),
+    lastName: personNameField(false),
     email: Joi.string().email().optional(),
-    password: Joi.string().min(4).max(32).allow('', null).optional(),
-    phone: Joi.string().allow('', null).optional(),
+    password: Joi.string().min(8).max(64).allow('', null).optional(),
+    phone: afghanPhoneField(false),
     profileImage: Joi.string().allow('', null).optional(),
-    whatsapp: Joi.string().allow('', null).optional(),
+    whatsapp: afghanPhoneField(false),
     address: Joi.string().allow('', null).optional(),
     gender: Joi.string().valid('male', 'female', 'other').optional(),
     branchId: Joi.string().hex().length(24).allow('', null).optional(),
-    salaryType: Joi.string().valid('fixed', 'percentage').optional(),
+    salaryType: Joi.string().valid('fixed', 'percentage', 'fixed_plus_percentage').optional(),
     salaryValue: Joi.number().min(0).optional(),
     fixedSalary: Joi.number().min(0).optional(),
     percentageRate: Joi.number().min(0).max(100).optional(),
@@ -69,6 +73,13 @@ const updateTeacherSchema = Joi.object({
     active: Joi.boolean().optional(),
     status: Joi.string().valid('active', 'inactive', 'locked', 'suspended', 'pending_verification').optional()
   }).min(1)
+});
+
+const teacherQuerySchema = Joi.object({
+  query: Joi.object({
+    classId: Joi.string().hex().length(24).optional(),
+    subjectId: Joi.string().hex().length(24).optional()
+  })
 });
 
 router.use(authenticate);
@@ -115,15 +126,29 @@ function buildTeacherPayload(body: Record<string, any>, isCreate = false) {
 
 function serializeTeacher(teacher: any) {
   const assignedSubjects = Array.isArray(teacher?.assignedSubjects) ? teacher.assignedSubjects : [];
+  const assignedClasses = Array.isArray(teacher?.assignedClasses) ? teacher.assignedClasses : [];
+  const branchRef = teacher?.branchId;
   return {
     ...teacher,
+    branchId: branchRef?._id ?? branchRef ?? null,
+    branchName: branchRef?.name ?? branchRef?.code ?? '',
     assignedSubjects: assignedSubjects.map((subject: any) => subject?._id ?? subject).filter(Boolean),
     assignedSubjectNames: assignedSubjects.map((subject: any) => subject?.title ?? subject).filter(Boolean).join(', '),
+    assignedClasses: assignedClasses.map((klass: any) => klass?._id ?? klass).filter(Boolean),
+    assignedClassNames: assignedClasses.map((klass: any) => klass?.className ?? klass?.name ?? klass).filter(Boolean).join(', '),
     displaySubject: assignedSubjects.length ? (assignedSubjects[0]?.title ?? assignedSubjects[0]) : '',
+    phone: teacher?.phone ?? teacher?.whatsapp ?? '',
     salaryValue: teacher?.salaryType === 'percentage'
       ? Number(teacher?.percentageRate ?? teacher?.customPercentage ?? 0)
       : Number(teacher?.fixedSalary ?? 0)
   };
+}
+
+function sanitizeTeacherForRole(teacher: any, role?: string) {
+  const allowedFinanceRoles = new Set(['super_admin', 'admin', 'owner', 'branch_manager']);
+  if (allowedFinanceRoles.has(String(role ?? ''))) return teacher;
+  const { salaryType, salaryValue, fixedSalary, percentageRate, customPercentage, ...safeTeacher } = teacher ?? {};
+  return safeTeacher;
 }
 
 async function syncTeacherProfile(teacher: any, payload: Record<string, any>) {
@@ -145,14 +170,90 @@ async function syncTeacherProfile(teacher: any, payload: Record<string, any>) {
   );
 }
 
-// Get all teachers - admin only
-router.get('/', requireAdmin, async (req, res) => {
+// Get teachers with optional class/subject filtering.
+router.get('/', authorize(['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent', 'owner']), validate(teacherQuerySchema), async (req, res) => {
   try {
-    const teachers = await User.find({ role: 'teacher', isDeleted: false })
+    const filter: Record<string, any> = { role: 'teacher', isDeleted: false };
+    const classId = req.query.classId ? String(req.query.classId) : '';
+    const subjectId = req.query.subjectId ? String(req.query.subjectId) : '';
+
+    if (classId || subjectId) {
+      const [klass, subject] = await Promise.all([
+        classId ? ClassModel.findOne({ _id: classId, isDeleted: false }).select('assignedTeachers').lean<any>() : null,
+        subjectId ? Subject.findOne({ _id: subjectId, isDeleted: false }).select('teacher classId classIds').lean<any>() : null
+      ]);
+
+      const teacherIds = new Set<string>();
+      const relationFilters: Record<string, any>[] = [];
+
+      if (classId) {
+        relationFilters.push({ assignedClasses: classId });
+        (klass?.assignedTeachers ?? []).forEach((id: any) => teacherIds.add(String(id?._id ?? id)));
+      }
+
+      if (subjectId) {
+        relationFilters.push({ assignedSubjects: subjectId });
+        if (subject?.teacher) teacherIds.add(String(subject.teacher));
+      }
+
+      if (classId && !subjectId) {
+        const classSubjects = await Subject.find({
+          isDeleted: false,
+          activeStatus: true,
+          $or: [{ classId }, { classIds: classId }]
+        }).select('teacher').lean<any[]>();
+        classSubjects.forEach((item) => {
+          if (item.teacher) teacherIds.add(String(item.teacher));
+        });
+      }
+
+      if (teacherIds.size) {
+        relationFilters.push({ _id: { $in: Array.from(teacherIds) } });
+      }
+
+      if (classId && subjectId) {
+        const subjectClassIds = [
+          subject?.classId ? String(subject.classId) : '',
+          ...(Array.isArray(subject?.classIds) ? subject.classIds.map((id: any) => String(id)) : [])
+        ].filter(Boolean);
+        const subjectBelongsToClass = !subject || subjectClassIds.includes(classId);
+        filter.$and = subjectBelongsToClass
+          ? relationFilters
+          : [{ _id: { $in: [] } }];
+      } else {
+        filter.$or = relationFilters.length ? relationFilters : [{ _id: { $in: [] } }];
+      }
+    }
+    if (['admin', 'branch_manager'].includes(req.user?.canonicalRole ?? '') && req.user?.branchId) {
+      filter.branchId = req.user.branchId;
+    }
+    if (req.user?.canonicalRole === 'teacher') {
+      filter._id = req.user.userId;
+    }
+
+    if (req.user?.canonicalRole === 'student') {
+      const currentUser = await User.findById(req.user.userId).select('assignedTeacherId').lean<Record<string, any>>();
+      filter._id = currentUser?.assignedTeacherId ?? { $in: [] };
+    }
+
+    if (req.user?.canonicalRole === 'parent' || req.user?.role === 'family_student') {
+      const currentUser = await User.findById(req.user.userId).select('familyId parentProfileId').lean<Record<string, any>>();
+      const familyStudents = await Student.find({
+        isDeleted: false,
+        ...(currentUser?.familyId ? { familyId: currentUser.familyId } : {}),
+        ...(!currentUser?.familyId && currentUser?.parentProfileId ? { parentProfileId: currentUser.parentProfileId } : {})
+      }).select('teacherId').lean();
+      filter._id = { $in: familyStudents.map((student: any) => student.teacherId).filter(Boolean) };
+    }
+
+    const teachers = await User.find(filter)
       .populate('assignedSubjects', 'title')
+      .populate('assignedClasses', 'className name')
+      .populate('branchId', 'name code city')
       .lean();
 
-    res.json(createResponse(teachers.map(serializeTeacher)));
+    const role = req.user?.canonicalRole ?? req.user?.role;
+    res.json(createResponse(teachers.map((teacher) => sanitizeTeacherForRole(serializeTeacher(teacher), role))));
   } catch (error) {
     console.error('Get teachers error:', error);
     res.status(500).json(createResponse(null, 'Failed to fetch teachers'));
@@ -173,6 +274,8 @@ router.post('/', teacherCreateLimiter, requireAdmin, validate(createTeacherSchem
 
     const savedTeacher = await User.findById(teacher._id)
       .populate('assignedSubjects', 'title')
+      .populate('assignedClasses', 'className name')
+      .populate('branchId', 'name code city')
       .lean();
 
     res.status(201).json(createResponse(serializeTeacher(savedTeacher), 'Teacher created successfully'));
@@ -196,6 +299,8 @@ router.get('/:id', requireAdmin, validate(idParamsSchema), async (req, res) => {
   try {
     const teacher = await User.findOne({ _id: req.params.id, role: 'teacher', isDeleted: false })
       .populate('assignedSubjects', 'title')
+      .populate('assignedClasses', 'className name')
+      .populate('branchId', 'name code city')
       .lean();
     if (!teacher) {
       return res.status(404).json(createResponse(null, 'Teacher not found'));
@@ -231,6 +336,8 @@ router.put('/:id', requireAdmin, validate(updateTeacherSchema), async (req: Requ
 
     const savedTeacher = await User.findById(req.params.id)
       .populate('assignedSubjects', 'title')
+      .populate('assignedClasses', 'className name')
+      .populate('branchId', 'name code city')
       .lean();
 
     res.json(createResponse(serializeTeacher(savedTeacher), 'Teacher updated successfully'));

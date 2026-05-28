@@ -1,0 +1,25 @@
+Nokta Academy backend running on http://localhost:8081
+[2026-05-28T09:04:15.567Z] GET /api/system/health
+[2026-05-28T09:09:02.273Z] POST /api/auth/login
+[2026-05-28T09:10:01.459Z] GET /api/auth/profile
+[2026-05-28T09:10:01.477Z] POST /api/auth/refresh
+[2026-05-28T09:10:23.337Z] POST /api/auth/login
+[2026-05-28T09:10:23.598Z] GET /api/notifications/unread-count
+[2026-05-28T09:10:23.602Z] GET /api/dashboard/summary
+[2026-05-28T09:10:38.725Z] GET /api/payroll/meta
+[2026-05-28T09:10:38.730Z] GET /api/payroll/summary?year=1405&month=3&branchId=&role=all&paymentStatus=
+[2026-05-28T09:10:38.732Z] GET /api/payroll/settings
+[2026-05-28T09:10:38.734Z] GET /api/payroll/records?year=1405&month=3&branchId=&role=all&paymentStatus=
+[2026-05-28T09:10:38.735Z] POST /api/payroll/tax-calculator
+[2026-05-28T09:10:38.739Z] GET /api/payroll/tax-rules
+[2026-05-28T09:10:38.766Z] GET /api/notifications/unread-count
+[2026-05-28T09:10:38.781Z] GET /api/messages/unread-count
+[2026-05-28T09:11:08.850Z] GET /api/notifications/unread-count
+[2026-05-28T09:11:08.852Z] GET /api/messages/unread-count
+[2026-05-28T09:11:38.886Z] GET /api/notifications/unread-count
+[2026-05-28T09:11:38.887Z] GET /api/messages/unread-count
+[2026-05-28T09:23:14.707Z] GET /api/health
+[2026-05-28T09:23:24.166Z] POST /api/auth/login
+[2026-05-28T09:23:24.280Z] GET /api/employee-tax?hijriYear=1405&hijriMonth=1&role=all
+[2026-05-28T09:23:37.744Z] POST /api/auth/login
+[2026-05-28T09:23:37.858Z] GET /api/employee-tax?hijriYear=1405&hijriMonth=1&role=all

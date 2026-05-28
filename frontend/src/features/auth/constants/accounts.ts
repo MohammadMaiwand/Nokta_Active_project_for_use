@@ -1,3 +1,7 @@
+/**
+ * Demo credentials for local/staging only.
+ * Disabled in production builds unless VITE_ENABLE_DEMO_LOGIN=true.
+ */
 export const accounts = {
   super_admin: {
     email: 'admin@gmail.com',
@@ -37,3 +41,6 @@ export const accounts = {
 } as const;
 
 export type AccountRole = keyof typeof accounts;
+
+export const isDemoLoginEnabled =
+  import.meta.env.DEV || String(import.meta.env.VITE_ENABLE_DEMO_LOGIN ?? '').toLowerCase() === 'true';

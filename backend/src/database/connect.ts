@@ -16,3 +16,9 @@ export async function connectDatabase() {
     console.error('MongoDB connection error:', err);
   });
 }
+
+export async function disconnectDatabase() {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+}

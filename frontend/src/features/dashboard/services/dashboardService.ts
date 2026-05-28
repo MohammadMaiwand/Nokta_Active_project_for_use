@@ -13,6 +13,7 @@ export interface DashboardSummary {
   expenseTotal: number;
   incomeTotal: number;
   outstandingBalance: number;
+  totalStudentFees?: number;
   enrollmentTrend: Array<{ year: number; month: number; students: number; teachers: number }>;
   monthlyFinances: Array<{ year: number; month: number; income: number; expenses: number }>;
   expenseCategoryBreakdown: Array<{ category: string; total: number }>;

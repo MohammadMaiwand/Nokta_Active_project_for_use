@@ -1,15 +1,15 @@
 import type { Request, Response, NextFunction } from 'express';
 import { createError } from '../helpers/response';
+import { resolveHttpMessage, resolveHttpStatus } from '../utils/httpErrors';
+import { logger } from '../utils/logger';
 
 export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction) {
-  console.error('Unhandled server error:', err);
+  const status = resolveHttpStatus(err);
+  const message = resolveHttpMessage(err);
 
-  const message = err instanceof Error ? err.message : 'Server error';
-  const status = (() => {
-    if (err instanceof Error && err.message.startsWith('CORS blocked:')) return 403;
-    if ((err as any)?.statusCode && typeof (err as any).statusCode === 'number') return (err as any).statusCode;
-    return 500;
-  })();
+  if (status >= 500) {
+    logger.error('Unhandled server error', err, { requestId: req.requestId ?? null, path: req.originalUrl, method: req.method });
+  }
 
   res.status(status).json({ ...createError(message), requestId: req.requestId ?? null });
 }

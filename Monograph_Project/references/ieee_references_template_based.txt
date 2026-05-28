@@ -1,0 +1,33 @@
+[1] Bass, L., Clements, P., & Kazman, R. (2021). Software architecture in practice (4th ed.). Addison-Wesley.
+
+[2] Boehm, B. W. (1988). A spiral model of software development and enhancement. Computer, 21(5), 61-72.
+
+[3] Fielding, R. T. (2000). Architectural styles and the design of network-based software architectures. University of California, Irvine.
+
+[4] Fowler, M. (2003). Patterns of enterprise application architecture. Addison-Wesley.
+
+[5] Gamma, E., Helm, R., Johnson, R., & Vlissides, J. (1995). Design patterns: Elements of reusable object-oriented software. Addison-Wesley.
+
+[6] Garrett, J. J. (2011). The elements of user experience: User-centered design for the web and beyond (2nd ed.). New Riders.
+
+[7] Hevner, A. R., March, S. T., Park, J., & Ram, S. (2004). Design science in information systems research. MIS Quarterly, 28(1), 75-105.
+
+[8] International Organization for Standardization. (2011). ISO/IEC 25010:2011 systems and software engineering: SQuaRE. ISO.
+
+[9] MongoDB, Inc. (2024). MongoDB manual. https://www.mongodb.com/docs/manual/
+
+[10] Nielsen, J. (1994). Usability engineering. Morgan Kaufmann.
+
+[11] Open Web Application Security Project. (2021). OWASP top 10. https://owasp.org/Top10/
+
+[12] Pautasso, C., Zimmermann, O., & Leymann, F. (2008). RESTful web services vs. big web services. Proceedings of WWW, 805-814.
+
+[13] Pressman, R. S., & Maxim, B. R. (2020). Software engineering: A practitioner’s approach (9th ed.). McGraw-Hill.
+
+[14] Shneiderman, B., Plaisant, C., Cohen, M., Jacobs, S., Elmqvist, N., & Diakopoulos, N. (2016). Designing the user interface (6th ed.). Pearson.
+
+[15] Sommerville, I. (2016). Software engineering (10th ed.). Pearson.
+
+[16] Tilkov, S., & Vinoski, S. (2010). Node.js: Using JavaScript to build high-performance network programs. IEEE Internet Computing, 14(6), 80-83.
+
+[17] Wieringa, R. J. (2014). Design science methodology for information systems and software engineering. Springer.

@@ -4,10 +4,12 @@ import { Exam } from '../../models/Exam';
 import { Subject } from '../../models/Subject';
 import { ClassModel } from '../../models/Class';
 import { User } from '../../models/User';
+import { Student } from '../../models/Student';
 import { authenticate, authorize } from '../../middlewares/auth';
 import { validate } from '../../middlewares/validate';
 import { createResponse, createError } from '../../helpers/response';
 import { paginationSchema } from '../../validators/pagination';
+import { subjectBelongsToClass } from '../../services/timetableValidationService';
 
 const router = Router();
 
@@ -45,6 +47,7 @@ const examUpdateSchema = Joi.object({
 
 const readRoles = ['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent', 'owner'];
 const writeRoles = ['super_admin', 'admin', 'branch_manager', 'teacher'];
+const deleteRoles = ['super_admin', 'admin'];
 
 function buildExamCode(title: string) {
   const slug = title
@@ -71,7 +74,7 @@ async function ensureExamRelations(subjectId: string, classId: string, teacherId
   if (!subject || Array.isArray(subject)) return 'Subject not found';
   if (!klass || Array.isArray(klass)) return 'Class not found';
   if (!teacher || Array.isArray(teacher) || teacher.role !== 'teacher') return 'Teacher not found';
-  if (!idsEqual(subject.classId, klass._id)) return 'Selected subject does not belong to the selected class';
+  if (!subjectBelongsToClass(subject, klass)) return 'Selected subject does not belong to the selected class';
 
   const assignedSubjectIds = Array.isArray(teacher.assignedSubjects) ? teacher.assignedSubjects.map((item: any) => String(item)) : [];
   const assignedClassIds = Array.isArray(teacher.assignedClasses) ? teacher.assignedClasses.map((item: any) => String(item)) : [];
@@ -92,6 +95,18 @@ function serializeExam(exam: any) {
     subjectName: exam?.subject?.title ?? exam?.subjectName ?? exam?.subjectTitle ?? '',
     className: exam?.class?.className ?? exam?.class?.name ?? exam?.className ?? '',
     teacherName: exam?.teacherId?.name ?? exam?.teacher?.name ?? exam?.teacherName ?? ''
+  };
+}
+
+async function resolveScopedStudentAssignment(userId: string) {
+  const currentUser = await User.findById(userId).select('studentId classId subjectId').lean<any>();
+  const linkedStudent = currentUser?.studentId
+    ? await Student.findOne({ studentId: currentUser.studentId, isDeleted: false }).select('classId subjectId').lean<any>()
+    : null;
+
+  return {
+    classId: linkedStudent?.classId ?? currentUser?.classId ?? null,
+    subjectId: linkedStudent?.subjectId ?? currentUser?.subjectId ?? null
   };
 }
 
@@ -176,10 +191,38 @@ router.get('/', authorize(readRoles), validate(paginationSchema), async (req, re
     const page = Number(req.query.page || 1);
     const limit = Number(req.query.limit || 20);
     const search = String(req.query.search || '').trim();
-    const filter: any = {};
+    const filter: any = { isDeleted: false };
 
     if (search) {
       filter.title = { $regex: search, $options: 'i' };
+    }
+
+    const role = req.user?.canonicalRole ?? req.user?.role;
+    if (role === 'teacher') {
+      filter.teacherId = req.user?.userId;
+    }
+
+    if (role === 'student') {
+      const { classId, subjectId } = await resolveScopedStudentAssignment(String(req.user?.userId ?? ''));
+      if (!classId || !subjectId) {
+        filter._id = { $in: [] };
+      } else {
+        filter.class = classId;
+        filter.subject = subjectId;
+      }
+    }
+
+    if (role === 'parent' || role === 'family_student') {
+      const currentUser = await User.findById(req.user?.userId).select('familyId parentProfileId').lean<any>();
+      const students = await Student.find({
+        isDeleted: false,
+        ...(currentUser?.familyId ? { familyId: currentUser.familyId } : {}),
+        ...(!currentUser?.familyId && currentUser?.parentProfileId ? { parentProfileId: currentUser.parentProfileId } : {})
+      }).select('classId subjectId').lean<any[]>();
+      const classIds = students.map((student) => student.classId).filter(Boolean);
+      const subjectIds = students.map((student) => student.subjectId).filter(Boolean);
+      filter.class = classIds.length ? { $in: classIds } : { $in: [] };
+      filter.subject = subjectIds.length ? { $in: subjectIds } : { $in: [] };
     }
 
     const [exams, total] = await Promise.all([
@@ -201,7 +244,7 @@ router.get('/', authorize(readRoles), validate(paginationSchema), async (req, re
 
 router.get('/:id', authorize(readRoles), async (req, res, next) => {
   try {
-    const exam = await Exam.findById(req.params.id)
+    const exam: any = await Exam.findOne({ _id: req.params.id, isDeleted: false })
       .populate('subject', 'title code')
       .populate('class', 'className name classCode')
       .populate('teacherId', 'name email')
@@ -209,7 +252,56 @@ router.get('/:id', authorize(readRoles), async (req, res, next) => {
 
     if (!exam) return res.status(404).json(createError('Exam not found'));
 
+    const role = req.user?.canonicalRole ?? req.user?.role;
+    if (role === 'teacher' && !idsEqual(exam.teacherId?._id ?? exam.teacherId, req.user?.userId)) {
+      return res.status(403).json(createError('Access denied'));
+    }
+
+    if (role === 'student') {
+      const { classId, subjectId } = await resolveScopedStudentAssignment(String(req.user?.userId ?? ''));
+      if (!idsEqual(exam.class?._id ?? exam.class, classId) || !idsEqual(exam.subject?._id ?? exam.subject, subjectId)) {
+        return res.status(403).json(createError('Access denied'));
+      }
+    }
+
+    if (role === 'parent' || role === 'family_student') {
+      const currentUser = await User.findById(req.user?.userId).select('familyId parentProfileId').lean<any>();
+      const students = await Student.find({
+        isDeleted: false,
+        ...(currentUser?.familyId ? { familyId: currentUser.familyId } : {}),
+        ...(!currentUser?.familyId && currentUser?.parentProfileId ? { parentProfileId: currentUser.parentProfileId } : {})
+      }).select('classId subjectId').lean<any[]>();
+      const allow = students.some((student) => idsEqual(student.classId, exam.class?._id ?? exam.class) && idsEqual(student.subjectId, exam.subject?._id ?? exam.subject));
+      if (!allow) {
+        return res.status(403).json(createError('Access denied'));
+      }
+    }
+
     res.json(createResponse(serializeExam(exam)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/:id', authorize(deleteRoles), async (req, res, next) => {
+  try {
+    const exam = await Exam.findOneAndUpdate(
+      { _id: req.params.id, isDeleted: false },
+      {
+        $set: {
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletedBy: req.user?.userId ?? null
+        }
+      },
+      { new: true }
+    ).lean();
+
+    if (!exam) {
+      return res.status(404).json(createError('Exam not found'));
+    }
+
+    res.json(createResponse({}, 'Exam deleted successfully'));
   } catch (error) {
     next(error);
   }

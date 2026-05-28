@@ -16,9 +16,11 @@ import { ownershipMiddleware } from './middlewares/ownership';
 import { routePermissionMiddleware } from './middlewares/permission';
 import { csrfProtectionMiddleware, requestContextMiddleware, requestSanitizationMiddleware } from './middlewares/security';
 import { errorHandler } from './middlewares/errorHandler';
+import { registerFrontendStatic } from './middlewares/serveFrontend';
 import { apiRouter } from './routes';
 import { systemRouter } from './routes/system.routes';
 import { PermissionService } from './services/permissionService';
+import { logger } from './utils/logger';
 
 const app = express();
 const permissionService = new PermissionService();
@@ -33,7 +35,7 @@ const corsOptions = {
     if (allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    console.error('Blocked origin:', origin);
+    logger.warn('Blocked CORS origin', { origin });
     return callback(new Error(`CORS blocked: ${origin}`), false);
   },
   credentials: true,
@@ -85,10 +87,14 @@ app.use('/uploads', (req, res, next) => {
 if (config.environment !== 'test') {
   app.use((req, res, next) => {
     if (config.environment === 'development') {
-      console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+      logger.info('Request', { method: req.method, url: req.url, requestId: req.requestId ?? null });
     }
     next();
   });
+}
+
+if (process.env.SERVE_FRONTEND === 'true') {
+  registerFrontendStatic(app);
 }
 
 app.use(systemRouter);
@@ -98,6 +104,10 @@ app.use('/api', (req, res, next) => (
     : authenticate(req, res, next)
 ));
 app.use('/api', apiReadLimiter, apiWriteLimiter, routePermissionMiddleware, branchMiddleware, ownershipMiddleware, auditMiddleware, apiRouter);
+
+if (process.env.SERVE_FRONTEND !== 'true') {
+  registerFrontendStatic(app);
+}
 
 app.use('*', (req, res) => {
   res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` });

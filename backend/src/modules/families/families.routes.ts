@@ -6,13 +6,14 @@ import { authenticate, authorize } from '../../middlewares/auth';
 import { validate } from '../../middlewares/validate';
 import { createResponse, createError } from '../../helpers/response';
 import { paginationSchema } from '../../validators/pagination';
+import { afghanPhoneField, personNameField } from '../../validators/fieldSchemas';
 
 const router = Router();
 const familySchema = Joi.object({
   body: Joi.object({
-    guardianName: Joi.string().required(),
+    guardianName: personNameField(true),
     guardianEmail: Joi.string().email().required(),
-    guardianPhone: Joi.string().required(),
+    guardianPhone: afghanPhoneField(true),
     students: Joi.array().items(Joi.string().hex().length(24)).default([]),
     notes: Joi.string().allow('', null)
   })

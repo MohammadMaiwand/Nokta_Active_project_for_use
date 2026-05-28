@@ -18,12 +18,13 @@ import { StationerySale } from '../../models/StationerySale';
 import { Student } from '../../models/Student';
 import { Subject } from '../../models/Subject';
 import { User } from '../../models/User';
+import { Message } from '../../models/Message';
 
 const router = Router();
 
 const reportSchema = Joi.object({
   body: Joi.object({
-    type: Joi.string().valid('financial', 'attendance', 'academic', 'security', 'operations').required(),
+    type: Joi.string().valid('financial', 'attendance', 'academic', 'security', 'operations', 'messages').required(),
     periodKey: Joi.string().allow('', null).optional(),
     branchId: Joi.string().hex().length(24).optional()
   })
@@ -70,6 +71,18 @@ async function buildReportData(type: string, branchId?: string | null) {
     return { students, teachers, classes, subjects };
   }
 
+  if (type === 'messages') {
+    const [total, unread, students, teachers, customers] = await Promise.all([
+      Message.countDocuments({ isDeleted: false, ...branchFilter }),
+      Message.countDocuments({ isDeleted: false, status: 'unread', ...branchFilter }),
+      Message.countDocuments({ isDeleted: false, category: 'student', ...branchFilter }),
+      Message.countDocuments({ isDeleted: false, category: 'teacher', ...branchFilter }),
+      Message.countDocuments({ isDeleted: false, category: 'customer', ...branchFilter })
+    ]);
+
+    return { total, unread, students, teachers, customers };
+  }
+
   if (type === 'security') {
     const [auditEntries, lockedUsers, sessionsRevoked] = await Promise.all([
       AuditLog.countDocuments({ isDeleted: false, ...branchFilter }),
@@ -101,8 +114,10 @@ router.get('/', authorize(['super_admin', 'admin', 'owner', 'branch_manager']), 
   }
 });
 
-router.get('/analytics', authorize(['super_admin', 'admin', 'owner', 'branch_manager']), async (_req, res, next) => {
+router.get('/analytics', authorize(['super_admin', 'admin', 'owner', 'branch_manager']), async (req, res, next) => {
   try {
+    const branchId = req.user?.canonicalRole === 'branch_manager' ? req.user.branchId : req.query.branchId;
+    const branchFilter = branchId ? { branchId } : {};
     const now = new Date();
     const startDate = new Date(now.getFullYear(), now.getMonth() - 5, 1, 0, 0, 0, 0);
     const months = Array.from({ length: 6 }, (_, index) => {
@@ -130,33 +145,33 @@ router.get('/analytics', authorize(['super_admin', 'admin', 'owner', 'branch_man
       attendanceTrendRaw,
       expenseCategoryBreakdown
     ] = await Promise.all([
-      Student.countDocuments({ isDeleted: false }),
-      User.countDocuments({ role: 'teacher', isDeleted: false }),
-      ClassModel.countDocuments({ isDeleted: false }),
-      Exam.countDocuments({ isDeleted: false }),
-      Result.countDocuments({ isDeleted: false }),
-      Branch.countDocuments({ isDeleted: false }),
-      Payment.aggregate([{ $match: { isDeleted: false } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
-      Payment.aggregate([{ $match: { isDeleted: false } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
-      FinanceEntry.aggregate([{ $match: { isDeleted: false } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
-      Expense.aggregate([{ $match: { isDeleted: false, category: { $ne: 'income' } } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
-      Salary.aggregate([{ $match: { isDeleted: false } }, { $group: { _id: null, total: { $sum: '$netAmount' } } }]),
-      Attendance.aggregate([{ $match: { isDeleted: false } }, { $group: { _id: '$status', total: { $sum: 1 } } }]),
-      Student.aggregate([{ $match: { isDeleted: false, remainingBalance: { $gt: 0 } } }, { $group: { _id: null, total: { $sum: '$remainingBalance' } } }]),
+      Student.countDocuments({ isDeleted: false, ...branchFilter }),
+      User.countDocuments({ role: 'teacher', isDeleted: false, ...branchFilter }),
+      ClassModel.countDocuments({ isDeleted: false, ...branchFilter }),
+      Exam.countDocuments({ isDeleted: false, ...branchFilter }),
+      Result.countDocuments({ isDeleted: false, ...branchFilter }),
+      branchId ? Promise.resolve(1) : Branch.countDocuments({ isDeleted: false }),
+      Payment.aggregate([{ $match: { isDeleted: false, ...branchFilter } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Payment.aggregate([{ $match: { isDeleted: false, ...branchFilter } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      FinanceEntry.aggregate([{ $match: { isDeleted: false, ...branchFilter } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Expense.aggregate([{ $match: { isDeleted: false, category: { $ne: 'income' }, ...branchFilter } }, { $group: { _id: null, total: { $sum: '$amount' } } }]),
+      Salary.aggregate([{ $match: { isDeleted: false, ...branchFilter } }, { $group: { _id: null, total: { $sum: '$netAmount' } } }]),
+      Attendance.aggregate([{ $match: { isDeleted: false, ...branchFilter } }, { $group: { _id: '$status', total: { $sum: 1 } } }]),
+      Student.aggregate([{ $match: { isDeleted: false, remainingBalance: { $gt: 0 }, ...branchFilter } }, { $group: { _id: null, total: { $sum: '$remainingBalance' } } }]),
       Student.aggregate([
-        { $match: { isDeleted: false, createdAt: { $gte: startDate } } },
+        { $match: { isDeleted: false, createdAt: { $gte: startDate }, ...branchFilter } },
         { $group: { _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } }, total: { $sum: 1 } } }
       ]),
       Payment.aggregate([
-        { $match: { isDeleted: false, paymentDate: { $gte: startDate } } },
+        { $match: { isDeleted: false, paymentDate: { $gte: startDate }, ...branchFilter } },
         { $group: { _id: { year: { $year: '$paymentDate' }, month: { $month: '$paymentDate' } }, total: { $sum: '$amount' } } }
       ]),
       Expense.aggregate([
-        { $match: { isDeleted: false, category: { $ne: 'income' }, date: { $gte: startDate } } },
+        { $match: { isDeleted: false, category: { $ne: 'income' }, date: { $gte: startDate }, ...branchFilter } },
         { $group: { _id: { year: { $year: '$date' }, month: { $month: '$date' } }, total: { $sum: '$amount' } } }
       ]),
       Attendance.aggregate([
-        { $match: { isDeleted: false, attendanceDate: { $gte: startDate } } },
+        { $match: { isDeleted: false, attendanceDate: { $gte: startDate }, ...branchFilter } },
         {
           $group: {
             _id: { year: { $year: '$attendanceDate' }, month: { $month: '$attendanceDate' }, status: '$status' },
@@ -165,7 +180,7 @@ router.get('/analytics', authorize(['super_admin', 'admin', 'owner', 'branch_man
         }
       ]),
       Expense.aggregate([
-        { $match: { isDeleted: false, category: { $ne: 'income' } } },
+        { $match: { isDeleted: false, category: { $ne: 'income' }, ...branchFilter } },
         { $group: { _id: '$category', total: { $sum: '$amount' } } },
         { $sort: { total: -1 } },
         { $limit: 6 }

@@ -3,6 +3,9 @@
   "total_teachers": "کل معلمان",
   "total_classes": "کل کلاس‌ها",
   "total_subjects": "کل مضامین",
+  "total_exams": "کل امتحان‌ها",
+  "total_results": "کل نتایج",
+  "total_branches": "کل شعبه‌ها",
   "total_books": "کل کتاب‌ها",
   "total_income": "کل درآمد",
   "notifications": "اعلان‌ها",
@@ -52,5 +55,12 @@
   "librarian_dashboard": "داشبورد کتابدار",
   "parent_dashboard": "داشبورد والد",
   "owner_dashboard": "داشبورد مالک",
-  "branch_manager_dashboard": "داشبورد مدیر شعبه"
+  "branch_manager_dashboard": "داشبورد مدیر شعبه",
+  "my_students": "شاگردان من",
+  "my_classes": "صنوف من",
+  "my_subjects": "مضامین من",
+  "my_notifications": "اعلان‌های من",
+  "my_enrollment_trend": "روند شاگردان من",
+  "my_workspace": "فضای کاری من",
+  "teacher_workspace_description": "صنوف، شاگردان، مضامین، تقسیم اوقات و معاش شما — فقط مربوط به تدریس شما."
 }

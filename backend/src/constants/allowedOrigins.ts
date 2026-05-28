@@ -26,5 +26,9 @@ export const allowedOrigins: string[] = [
   'http://127.0.0.1:4177',
   'http://127.0.0.1:4178',
   'http://127.0.0.1:3000',
-  'http://127.0.0.1:8080'
+  'http://127.0.0.1:8080',
+  'http://localhost:8081',
+  'http://127.0.0.1:8081',
+  'http://localhost:4000',
+  'http://127.0.0.1:4000'
 ];

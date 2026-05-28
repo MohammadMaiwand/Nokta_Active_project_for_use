@@ -11,12 +11,30 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { AlertTriangle, ArrowUpDown, LayoutGrid, Plus, Table2, X } from 'lucide-react';
-import { hasExplicitAccessProfile, normalizeRole, userHasModuleAction, type ModuleConfig, type ModuleField } from '@/features/resources/config/modules';
+import { AlertTriangle, ArrowUpDown, Clock, LayoutGrid, Plus, Table2, X } from 'lucide-react';
+import { userHasModuleAction, type ModuleConfig, type ModuleField } from '@/features/resources/config/modules';
 import { useAuthStore } from '@/store/authStore';
 import { useTheme } from '@/app/providers/ThemeProvider';
 import { PageHeader, SearchFilterBar, DataTable, FormModal } from '@/shared/components/Common';
 import { hasSortSupport, matchesSearch, sortCollection, type ListSortDirection, type ListSortField } from '@/utils/listSearchSort';
+import { formatJalaliDate, formatJalaliTime } from '@/utils/date';
+import { resolveProfileImage } from '@/utils/profileImage';
+import { ProfileImageField } from '@/components/forms/ProfileImageField';
+import { getClassName, getEnrollmentStatus, getGuardianPhone, getStudentFullName, getStudentNumber, getStudentPhone, getSubjectName, getTeacherName, getBranchName } from '@/utils/studentDisplay';
+import { valueOrFallback } from '@/utils/displayValue';
+import { ExamResultInsightsPanel } from '@/features/results/components/ExamResultInsightsPanel';
+import { PhoneContactBlock, PhoneFieldRow, isPhoneListFieldKey } from '@/components/contact/PhoneContactBlock';
+import { JalaliDateInput } from '@/components/forms/JalaliDateInput';
+import {
+  isJalaliDateFieldName,
+  isPersonNameFieldName,
+  isPhoneLikeFieldName,
+  isValidAfghanPhone,
+  sanitizeAfghanPhoneInput,
+  sanitizePersonNameInput,
+  validateFieldValue
+} from '@/utils/formValidation';
+import { formatIsoToJalaliInput, jalaliInputToIsoDate } from '@/utils/jalaliDateInput';
 
 interface CrudPageProps {
   config: ModuleConfig;
@@ -33,15 +51,19 @@ export const CrudPage = ({ config }: CrudPageProps) => {
   const [formError, setFormError] = useState('');
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [aiRecommendation, setAiRecommendation] = useState<any>(null);
+  const [selectedAiResultId, setSelectedAiResultId] = useState<string | null>(null);
+  const [selectedAiExamId, setSelectedAiExamId] = useState<string | null>(null);
+  const [detailsItem, setDetailsItem] = useState<any>(null);
+  const [isDetailsLoading, setIsDetailsLoading] = useState(false);
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
+  const [dependentFieldOptions, setDependentFieldOptions] = useState<Record<string, any[]>>({});
+  const [dependentLoading, setDependentLoading] = useState<Record<string, boolean>>({});
   const debouncedSearch = useDebounce(search, 300);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const { isDark } = useTheme();
-  const role = normalizeRole((user?.role as any) ?? null) ?? user?.role;
-  const strictPermissions = hasExplicitAccessProfile(user);
   const entityCardClass = isDark
     ? 'border-slate-800/80 bg-slate-950/90 text-slate-100 shadow-xl'
     : 'border-slate-200 bg-white/95 text-slate-900 shadow-[0_16px_40px_rgba(15,23,42,0.08)]';
@@ -65,17 +87,27 @@ export const CrudPage = ({ config }: CrudPageProps) => {
   }, [config.fields, config.listFields, config.searchField]);
 
   const moduleKey = config.endpoint.replace(/^\//, '');
-  const roleCanView = !!role && config.permissions.view.includes(role as any);
-  const roleCanCreate = !!role && config.permissions.create?.includes(role as any);
-  const roleCanEdit = !!role && config.permissions.edit?.includes(role as any);
-  const roleCanDelete = !!role && config.permissions.delete?.includes(role as any);
-  const canView = strictPermissions ? userHasModuleAction(user, moduleKey, 'read') : roleCanView || userHasModuleAction(user, moduleKey, 'read');
-  const canCreate = (strictPermissions ? userHasModuleAction(user, moduleKey, 'create') : roleCanCreate || userHasModuleAction(user, moduleKey, 'create')) && role !== 'student';
-  const canEdit = (strictPermissions ? userHasModuleAction(user, moduleKey, 'update') : roleCanEdit || userHasModuleAction(user, moduleKey, 'update')) && role !== 'student';
-  const canDelete = (strictPermissions ? userHasModuleAction(user, moduleKey, 'delete') : roleCanDelete || userHasModuleAction(user, moduleKey, 'delete')) && role !== 'student';
+  const canView = userHasModuleAction(user, moduleKey, 'read');
+  const canCreate = userHasModuleAction(user, moduleKey, 'create');
+  const canEdit = userHasModuleAction(user, moduleKey, 'update');
+  const canDelete = userHasModuleAction(user, moduleKey, 'delete');
 
   const queryKey = [config.path, debouncedSearch];
   const visibleFields = config.fields.filter((field) => !(editingItem && field.hiddenOnEdit));
+
+  const transformPayloadForApi = (payload: Record<string, any>) => {
+    const next = { ...payload };
+    visibleFields.forEach((field) => {
+      if (!isJalaliDateFieldName(field.name, field.type)) return;
+      const rawValue = next[field.name];
+      if (!rawValue) return;
+      const isoDate = jalaliInputToIsoDate(String(rawValue));
+      if (isoDate) {
+        next[field.name] = isoDate;
+      }
+    });
+    return next;
+  };
 
   const cleanPayload = (payload: Record<string, any>) => {
     return Object.entries(payload).reduce((acc, [key, value]) => {
@@ -127,6 +159,23 @@ export const CrudPage = ({ config }: CrudPageProps) => {
     return entityText;
   };
 
+  const getFieldDisplayValue = (item: any, key: string) => {
+    const displayValueMap: Record<string, string> = {
+      studentNumber: getStudentNumber(item),
+      rollNo: getStudentNumber(item),
+      fullName: getStudentFullName(item),
+      className: getClassName(item) || item?.className,
+      subjectName: getSubjectName(item) || item?.subjectName,
+      teacherName: getTeacherName(item) || item?.teacherName,
+      guardianPhone: getGuardianPhone(item),
+      familyPhone: getGuardianPhone(item),
+      studentPhone: getStudentPhone(item),
+      branchName: getBranchName(item) || item?.branchName,
+      enrollmentStatus: getEnrollmentStatus(item)
+    };
+    return displayValueMap[key] || item?.[key];
+  };
+
   const extractId = (value: any) => {
     if (!value) return '';
     if (typeof value === 'object') {
@@ -160,7 +209,7 @@ export const CrudPage = ({ config }: CrudPageProps) => {
   };
 
   const fetchData = async () => {
-    const response = await api.get(config.endpoint, { params: { search: debouncedSearch, limit: 100, lang: i18n.language } });
+    const response = await api.get(config.endpoint, { params: { search: debouncedSearch, page: 1, limit: 1000, lang: i18n.language } });
     return response.data.data;
   };
 
@@ -253,7 +302,39 @@ export const CrudPage = ({ config }: CrudPageProps) => {
     }
   });
 
+  const aiInsightMutation = useMutation({
+    mutationFn: async (item: any) => {
+      const id = item?._id ?? item?.id;
+      return api.post(`/ai-results/generate/${id}`).then((response) => response.data.data);
+    },
+    onSuccess: () => {
+      setFeedbackMessage({ type: 'success', text: t('common.ai_insight_ready', { defaultValue: 'AI insight is ready.' }) });
+    },
+    onError: (error: any) => {
+      setFeedbackMessage({ type: 'error', text: formatErrorMessage(error, t('errors.unable_load_records')) });
+    }
+  });
+
+  const aiClassInsightMutation = useMutation({
+    mutationFn: async (item: any) => {
+      const id = item?._id ?? item?.id;
+      return api.post(`/ai-results/generate-exam/${id}`).then((response) => response.data.data);
+    },
+    onSuccess: () => {
+      setFeedbackMessage({ type: 'success', text: t('common.ai_insight_ready', { defaultValue: 'AI insight is ready.' }) });
+    },
+    onError: (error: any) => {
+      setFeedbackMessage({ type: 'error', text: formatErrorMessage(error, t('errors.unable_load_records')) });
+    }
+  });
+
   const fieldOptions = useSelectOptions(config.fields);
+  const privilegedCreateRoles = new Set(['super_admin', 'admin', 'branch_manager']);
+  const allowQuickCreate =
+    canCreate ||
+    (privilegedCreateRoles.has(String(user?.role ?? '')) && ['/students', '/teachers'].includes(config.path));
+  const selectedClassId = String(formData.classId ?? formData.class ?? '');
+  const selectedSubjectId = String(formData.subjectId ?? formData.subject ?? '');
 
   const list = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const visibleList = useMemo(() => list.filter((item) => matchesSearch(item, debouncedSearch)), [debouncedSearch, list]);
@@ -289,24 +370,136 @@ export const CrudPage = ({ config }: CrudPageProps) => {
     }
   }, [sortField, sortOptions]);
 
+  useEffect(() => {
+    if (!isModalOpen || !selectedClassId) {
+      setDependentFieldOptions((current) => ({ ...current, subjectId: [] }));
+      return;
+    }
+
+    let active = true;
+    setDependentLoading((current) => ({ ...current, subjectId: true }));
+
+    api.get('/subjects', { params: { classId: selectedClassId, limit: 100 } })
+      .then((response) => {
+        if (!active) return;
+        const items = Array.isArray(response.data?.data) ? response.data.data : [];
+        setDependentFieldOptions((current) => ({
+          ...current,
+          subjectId: items.map((item: any) => ({
+            value: String(item._id ?? item.id ?? ''),
+            label: String(item.title ?? item.name ?? item.code ?? ''),
+            classId: String(item.classId?._id ?? item.classId ?? selectedClassId)
+          })).filter((option: any) => option.value)
+        }));
+      })
+      .catch(() => {
+        if (active) {
+          setDependentFieldOptions((current) => ({ ...current, subjectId: [] }));
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setDependentLoading((current) => ({ ...current, subjectId: false }));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isModalOpen, selectedClassId]);
+
+  useEffect(() => {
+    if (!isModalOpen || !selectedClassId || !selectedSubjectId) {
+      setDependentFieldOptions((current) => ({ ...current, teacherId: [] }));
+      return;
+    }
+
+    let active = true;
+    setDependentLoading((current) => ({ ...current, teacherId: true, feeAmount: config.path === '/students' }));
+
+    api.get('/teachers', { params: { classId: selectedClassId, subjectId: selectedSubjectId, limit: 100 } })
+      .then((response) => {
+        if (!active) return;
+        const items = Array.isArray(response.data?.data) ? response.data.data : [];
+        setDependentFieldOptions((current) => ({
+          ...current,
+          teacherId: items.map((item: any) => ({
+            value: String(item._id ?? item.id ?? ''),
+            label: String(item.name ?? item.fullName ?? item.email ?? '')
+          })).filter((option: any) => option.value)
+        }));
+      })
+      .catch(() => {
+        if (active) {
+          setDependentFieldOptions((current) => ({ ...current, teacherId: [] }));
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setDependentLoading((current) => ({ ...current, teacherId: false }));
+        }
+      });
+
+    if (config.path === '/students') {
+      api.get('/fees/resolve', { params: { classId: selectedClassId, subjectId: selectedSubjectId } })
+        .then((response) => {
+          if (!active) return;
+          const resolvedFee = response.data?.data?.resolvedFee;
+          if (resolvedFee !== undefined && resolvedFee !== null) {
+            setFormData((current) => ({ ...current, feeAmount: Number(resolvedFee) }));
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (active) {
+            setDependentLoading((current) => ({ ...current, feeAmount: false }));
+          }
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [config.path, isModalOpen, selectedClassId, selectedSubjectId]);
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFeedbackMessage(null);
 
-    const payload = cleanPayload(formData);
-
-    const missingField = visibleFields.find((field) => {
-      if (!field.required) return false;
-      const value = payload[field.name];
-      if (value === undefined || value === null || value === '') return true;
-      if (Array.isArray(value) && value.length === 0) return true;
-      return false;
-    });
-
-    if (missingField) {
-      setFormError(`${translateField(missingField.label)} ${t('common.required')}`);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setFormError(t('common.offline_write_blocked', { defaultValue: 'This action requires an internet connection.' }));
       return;
     }
+
+    const validationMessages = {
+      required: t('common.required'),
+      invalidPhone: t('errors.invalid_afghan_phone', {
+        defaultValue: 'Phone must be 10 digits and start with 070, 078, 079, 072, 077, or 074.'
+      }),
+      invalidName: t('errors.invalid_person_name', {
+        defaultValue: 'Name must contain only letters and cannot include numbers.'
+      }),
+      invalidDate: t('errors.invalid_jalali_date', {
+        defaultValue: 'Date must be in Hijri Shamsi format, for example 1405/2/1.'
+      })
+    };
+
+    for (const field of visibleFields) {
+      const fieldError = validateFieldValue({
+        fieldName: field.name,
+        fieldType: field.type,
+        value: formData[field.name],
+        required: Boolean(field.required),
+        messages: validationMessages
+      });
+
+      if (fieldError) {
+        setFormError(`${translateField(field.label)}: ${fieldError}`);
+        return;
+      }
+    }
+
+    const payload = cleanPayload(transformPayloadForApi(formData));
 
     const { payload: requestPayload, requestConfig } = buildRequestData(payload);
 
@@ -333,12 +526,12 @@ export const CrudPage = ({ config }: CrudPageProps) => {
       }
     });
 
-    ['attendanceDate', 'publishDate', 'expiresAt', 'date', 'registrationExpiryDate', 'startDate', 'endDate'].forEach((key) => {
+    ['attendanceDate', 'publishDate', 'expiresAt', 'date', 'registrationExpiryDate', 'registrationStartDate', 'registrationEndDate', 'startDate', 'endDate'].forEach((key) => {
       const value = normalized[key];
       if (value) {
-        const parsedValue = new Date(value);
-        if (!Number.isNaN(parsedValue.getTime())) {
-          normalized[key] = parsedValue.toISOString().slice(0, 10);
+        const jalaliValue = formatIsoToJalaliInput(value);
+        if (jalaliValue) {
+          normalized[key] = jalaliValue;
         }
       }
     });
@@ -360,6 +553,10 @@ export const CrudPage = ({ config }: CrudPageProps) => {
       normalized.requirements = normalized.requirementsText ?? normalized.requirements?.[i18n.language] ?? normalized.requirements?.en ?? '';
       normalized.learningOutcomes = normalized.learningOutcomesText ?? normalized.learningOutcomes?.[i18n.language] ?? normalized.learningOutcomes?.en ?? '';
       normalized.featured = String(Boolean(normalized.featured));
+    }
+
+    if (config.path === '/classes' && !Array.isArray(normalized.weeklySchedule)) {
+      normalized.weeklySchedule = [];
     }
 
     return normalized;
@@ -422,6 +619,9 @@ export const CrudPage = ({ config }: CrudPageProps) => {
 
   const translateField = (text: string | undefined) => (text ? t(text, { defaultValue: text }) : '');
 
+  const isDateDisplayFieldKey = (key: string) =>
+    /date/i.test(key) || /(createdAt|updatedAt|joinDate|expiresAt|publishDate|paymentDate|attendanceDate)$/i.test(key);
+
   const getItemImage = (item: any) => {
     const candidates = [
       item?.profileImage,
@@ -450,15 +650,26 @@ export const CrudPage = ({ config }: CrudPageProps) => {
   };
 
   const renderAvatar = (item: any, label?: string) => {
-    const image = getItemImage(item);
+    const displayName = label ?? getItemDisplayName(item);
+    const image = resolveProfileImage({
+      uploadedImage: getItemImage(item),
+      role: item?.role ?? config.path.replace('/', ''),
+      label: displayName
+    });
 
     return (
       <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-gradient-to-br from-sky-500/20 via-cyan-400/10 to-emerald-400/20 text-xl font-semibold text-white shadow-[0_18px_45px_rgba(14,165,233,0.16)]">
-        {image ? (
-          <img src={image} alt={label ?? getItemDisplayName(item)} className="h-full w-full object-cover" loading="lazy" />
-        ) : (
-          <span>{getInitials(item)}</span>
-        )}
+        <img
+          src={image}
+          alt={displayName}
+          className="h-full w-full object-cover"
+          loading="lazy"
+          onError={(event) => {
+            const target = event.currentTarget;
+            target.onerror = null;
+            target.src = resolveProfileImage({ role: item?.role, label: displayName });
+          }}
+        />
       </div>
     );
   };
@@ -527,21 +738,188 @@ export const CrudPage = ({ config }: CrudPageProps) => {
       );
     }
 
+    if (field.type === 'classSchedule') {
+      const schedule = Array.isArray(value) ? value : [];
+      const updateSchedule = (index: number, key: string, nextValue: string | number) => {
+        const nextSchedule = [...schedule];
+        nextSchedule[index] = { ...nextSchedule[index], [key]: nextValue };
+        setFormData({ ...formData, [field.name]: nextSchedule });
+      };
+      const addSchedule = () => setFormData({
+        ...formData,
+        [field.name]: [
+          ...schedule,
+          { dayOfWeek: 6, startTime: '08:00', endTime: '09:30', durationMinutes: 90, attendanceOpensBeforeMinutes: 10, attendanceClosesAfterMinutes: 15 }
+        ]
+      });
+      const removeSchedule = (index: number) => setFormData({ ...formData, [field.name]: schedule.filter((_: any, idx: number) => idx !== index) });
+      const dayOptions = [
+        { value: '6', label: t('common.saturday', { defaultValue: 'Saturday' }) },
+        { value: '0', label: t('common.sunday', { defaultValue: 'Sunday' }) },
+        { value: '1', label: t('common.monday', { defaultValue: 'Monday' }) },
+        { value: '2', label: t('common.tuesday', { defaultValue: 'Tuesday' }) },
+        { value: '3', label: t('common.wednesday', { defaultValue: 'Wednesday' }) },
+        { value: '4', label: t('common.thursday', { defaultValue: 'Thursday' }) },
+        { value: '5', label: t('common.friday', { defaultValue: 'Friday' }) }
+      ];
+
+      return (
+        <div className="space-y-3">
+          {schedule.map((item: any, index: number) => (
+            <div key={index} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+              <div className="grid gap-3 md:grid-cols-3">
+                <Select value={String(item.dayOfWeek ?? 6)} options={dayOptions} onChange={(nextValue) => updateSchedule(index, 'dayOfWeek', Number(nextValue))} />
+                <Input type="time" value={item.startTime ?? '08:00'} onChange={(event) => updateSchedule(index, 'startTime', event.target.value)} />
+                <Input type="time" value={item.endTime ?? '09:30'} onChange={(event) => updateSchedule(index, 'endTime', event.target.value)} />
+                <Input type="number" value={item.durationMinutes ?? 90} onChange={(event) => updateSchedule(index, 'durationMinutes', Number(event.target.value))} placeholder="Duration" />
+                <Input type="number" value={item.attendanceOpensBeforeMinutes ?? 10} onChange={(event) => updateSchedule(index, 'attendanceOpensBeforeMinutes', Number(event.target.value))} placeholder="Opens before" />
+                <Input type="number" value={item.attendanceClosesAfterMinutes ?? 15} onChange={(event) => updateSchedule(index, 'attendanceClosesAfterMinutes', Number(event.target.value))} placeholder="Closes after" />
+              </div>
+              <button type="button" onClick={() => removeSchedule(index)} className="mt-3 inline-flex items-center gap-2 text-sm text-rose-300">
+                <X size={16} /> {t('common.remove', { defaultValue: 'Remove' })}
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={addSchedule} className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-4 py-2 text-sm text-slate-100 transition hover:border-sky-400 hover:text-sky-300">
+            <Plus size={16} /> {t('common.add', { defaultValue: 'Add' })}
+          </button>
+        </div>
+      );
+    }
+
+    if (field.type === 'profileImage') {
+      return (
+        <ProfileImageField
+          label={translateField(field.label)}
+          value={String(value ?? '')}
+          role={String(formData.role ?? config.path.replace('/', ''))}
+          name={getItemDisplayName(formData)}
+          onChange={(nextValue) => setFormData({ ...formData, [field.name]: nextValue })}
+        />
+      );
+    }
+
+    if (field.type === 'file') {
+      return (
+        <ProfileImageField
+          label={translateField(field.label)}
+          value={String(value ?? '')}
+          role={String(formData.role ?? config.path.replace('/', ''))}
+          name={getItemDisplayName(formData)}
+          onChange={(nextValue) => setFormData({ ...formData, [field.name]: nextValue })}
+        />
+      );
+    }
+
     if (field.type === 'select') {
-      const options = (field.options ?? fieldOptions[field.name] ?? []).map((option) => ({
+      const dynamicOptions = dependentFieldOptions[field.name] ?? (field.name === 'subject' ? dependentFieldOptions.subjectId : undefined);
+      const sourceOptions = field.options ?? dynamicOptions ?? fieldOptions[field.name] ?? [];
+      const dependentOptions = selectedClassId && ['subjectId', 'subject'].includes(field.name)
+        ? sourceOptions.filter((option: any) => !option.classId || String(option.classId) === selectedClassId)
+        : sourceOptions;
+      const options = dependentOptions.map((option) => ({
         ...option,
         label: field.options ? translateField(option.label) : option.label
       }));
       const isMultiple = field.multiple === true;
-      const placeholder = field.placeholder ?? t('common.select_field', { field: translateField(field.label) });
+      const requiresClass = ['subjectId', 'subject'].includes(field.name);
+      const requiresSubject = field.name === 'teacherId' && ['/students', '/timetable'].includes(config.path);
+      const disabled = (requiresClass && !selectedClassId) || (requiresSubject && (!selectedClassId || !selectedSubjectId));
+      const isLoading = dependentLoading[field.name] || (field.name === 'subject' && dependentLoading.subjectId);
+      const placeholder = isLoading
+        ? t('common.loading', { defaultValue: 'Loading...' })
+        : disabled && requiresClass
+          ? t('common.select_class_first', { defaultValue: 'Select class first' })
+          : disabled && requiresSubject
+            ? t('common.select_subject_first', { defaultValue: 'Select subject first' })
+            : field.placeholder ?? t('common.select_field', { field: translateField(field.label) });
+      const handleSelectChange = (nextValue: string | string[]) => {
+        if (field.name === 'classId' || field.name === 'class') {
+          setFormData({
+            ...formData,
+            [field.name]: nextValue,
+            subjectId: '',
+            subject: '',
+            teacherId: '',
+            feeAmount: ''
+          });
+          return;
+        }
+
+        if (field.name === 'subjectId' || field.name === 'subject') {
+          setFormData({
+            ...formData,
+            [field.name]: nextValue,
+            teacherId: '',
+            feeAmount: ''
+          });
+          return;
+        }
+
+        setFormData({ ...formData, [field.name]: nextValue });
+      };
       return (
         <Select
           value={value}
           options={options}
           multiple={isMultiple}
           placeholder={placeholder}
+          disabled={disabled || isLoading}
+          onChange={handleSelectChange}
+        />
+      );
+    }
+
+    if (field.type === 'date' || isJalaliDateFieldName(field.name, field.type)) {
+      return (
+        <JalaliDateInput
+          value={String(value ?? '')}
+          required={Boolean(field.required)}
+          disabled={field.name === 'feeAmount' && config.path === '/students' && dependentLoading.feeAmount}
           onChange={(nextValue) => setFormData({ ...formData, [field.name]: nextValue })}
         />
+      );
+    }
+
+    if (isPhoneLikeFieldName(field.name)) {
+      const previewPhone = field.name === 'whatsapp' ? formData.phone : value;
+      const previewWhatsapp = field.name === 'whatsapp' ? value : formData.whatsapp;
+      const showPreview = isValidAfghanPhone(field.name === 'whatsapp' ? previewWhatsapp : previewPhone);
+
+      return (
+        <div>
+          <Input
+            type="text"
+            inputMode="numeric"
+            maxLength={10}
+            value={value}
+            onChange={(event) => setFormData({ ...formData, [field.name]: sanitizeAfghanPhoneInput(event.target.value) })}
+            placeholder={field.placeholder ?? '0781923460'}
+            disabled={field.name === 'feeAmount' && config.path === '/students' && dependentLoading.feeAmount}
+          />
+          <p className="mt-1 text-xs text-slate-400">
+            {t('errors.afghan_phone_hint', {
+              defaultValue: 'Only Afghan numbers: 070, 078, 079, 072, 077, 074 (10 digits).'
+            })}
+          </p>
+          {showPreview ? <PhoneContactBlock phone={previewPhone} whatsapp={previewWhatsapp} variant="form-preview" /> : null}
+        </div>
+      );
+    }
+
+    if (isPersonNameFieldName(field.name)) {
+      return (
+        <div>
+          <Input
+            type="text"
+            value={value}
+            onChange={(event) => setFormData({ ...formData, [field.name]: sanitizePersonNameInput(event.target.value) })}
+            placeholder={dependentLoading[field.name] ? t('common.loading', { defaultValue: 'Loading...' }) : field.placeholder ?? translate(field.label)}
+          />
+          <p className="mt-1 text-xs text-slate-400">
+            {t('errors.person_name_hint', { defaultValue: 'Name must not contain numbers.' })}
+          </p>
+        </div>
       );
     }
 
@@ -550,7 +928,8 @@ export const CrudPage = ({ config }: CrudPageProps) => {
         type={field.type}
         value={value}
         onChange={(event) => setFormData({ ...formData, [field.name]: event.target.value })}
-        placeholder={field.placeholder ?? translate(field.label)}
+        placeholder={dependentLoading[field.name] ? t('common.loading', { defaultValue: 'Loading...' }) : field.placeholder ?? translate(field.label)}
+        disabled={field.name === 'feeAmount' && config.path === '/students' && dependentLoading.feeAmount}
         minLength={field.type === 'password' ? 4 : undefined}
         maxLength={field.type === 'password' ? 32 : undefined}
       />
@@ -562,8 +941,11 @@ export const CrudPage = ({ config }: CrudPageProps) => {
     label: translateField(field.label),
     width: field.width,
     render: (item: any) => {
-      const rawValue = item[field.key];
-      const value = rawValue === null || rawValue === undefined || rawValue === '' ? notAvailable : rawValue;
+      const rawValue = getFieldDisplayValue(item, field.key);
+
+      if (isDateDisplayFieldKey(field.key) && rawValue) {
+        return formatJalaliDate(rawValue, i18n.language) || notAvailable;
+      }
 
       if (field.key.toLowerCase().includes('url') && typeof rawValue === 'string' && rawValue.trim()) {
         return (
@@ -573,7 +955,17 @@ export const CrudPage = ({ config }: CrudPageProps) => {
         );
       }
 
-      return Array.isArray(value) ? value.join(', ') : String(value);
+      if (isPhoneListFieldKey(field.key) && typeof rawValue === 'string' && rawValue.trim()) {
+        return (
+          <PhoneContactBlock
+            phone={rawValue}
+            whatsapp={item?.whatsapp}
+            variant="inline"
+          />
+        );
+      }
+
+      return valueOrFallback(rawValue, notAvailable);
     }
   }));
 
@@ -592,6 +984,28 @@ export const CrudPage = ({ config }: CrudPageProps) => {
       variant: 'outline',
       disabled: aiRecommendationMutation.isPending
     });
+    rowActions.push({
+      label: t('common.ai_insights', { defaultValue: 'AI Insights' }),
+      onClick: (item) => {
+        const id = String(item?._id ?? item?.id ?? '');
+        if (id) setSelectedAiResultId(id);
+        aiInsightMutation.mutate(item);
+      },
+      variant: 'outline',
+      disabled: aiInsightMutation.isPending
+    });
+  }
+  if (config.path === '/exams') {
+    rowActions.push({
+      label: t('common.class_analytics', { defaultValue: 'Class Analytics' }),
+      onClick: (item) => {
+        const id = String(item?._id ?? item?.id ?? '');
+        if (id) setSelectedAiExamId(id);
+        aiClassInsightMutation.mutate(item);
+      },
+      variant: 'outline',
+      disabled: aiClassInsightMutation.isPending
+    });
   }
 
   const renderCardActions = (item: any, extraActions?: ReactNode) => (
@@ -605,21 +1019,48 @@ export const CrudPage = ({ config }: CrudPageProps) => {
     </div>
   );
 
+  const openDetails = async (item: any, resource: 'classes' | 'subjects') => {
+    const id = item?._id ?? item?.id;
+    if (!id) return;
+    setIsDetailsLoading(true);
+    try {
+      const response = await api.get(`/${resource}/${id}/details`);
+      setDetailsItem({ ...(response.data.data ?? item), detailsType: resource });
+    } catch {
+      setDetailsItem({ ...item, detailsType: resource });
+    } finally {
+      setIsDetailsLoading(false);
+    }
+  };
+
   const renderStudentCard = (student: any) => (
     <Card key={student._id || student.id} className={`overflow-hidden rounded-3xl border p-5 ${entityCardClass} ${i18n.language === 'en' ? 'text-left' : 'text-right'}`}>
       <div className="space-y-5">
         <div className="flex flex-col items-center text-center">
           {renderAvatar(student, `${student.firstName ?? ''} ${student.lastName ?? ''}`)}
           <div>
-            <h3 className={`text-lg font-semibold ${entityTitleClass}`}>{student.firstName} {student.lastName}</h3>
-            <p className={`text-sm ${entityMutedTextClass}`}>{t('students.roll_no')}: {student.rollNo || notAvailable}</p>
+            <h3 className={`text-lg font-semibold ${entityTitleClass}`}>{getStudentFullName(student) || notAvailable}</h3>
+            <p className={`text-sm ${entityMutedTextClass}`}>{t('students.roll_no')}: {getStudentNumber(student) || notAvailable}</p>
           </div>
         </div>
         <div className={`space-y-3 text-sm text-slate-400 ${i18n.language === 'en' ? 'text-left' : 'text-right'}`}>
-          <p>{t('students.class')}: {student.className || notAvailable}</p>
-          <p>{t('students.subject')}: {student.subjectName || notAvailable}</p>
-          <p>{t('students.teacher')}: {student.teacherName || notAvailable}</p>
-          <p>{t('students.guardian_phone')}: {student.familyPhone || notAvailable}</p>
+          <p>{t('students.class')}: {getClassName(student) || notAvailable}</p>
+          <p>{t('students.subject')}: {getSubjectName(student) || notAvailable}</p>
+          <p>{t('students.teacher')}: {getTeacherName(student) || notAvailable}</p>
+          <PhoneFieldRow
+            label={t('students.guardian_phone')}
+            phone={getGuardianPhone(student)}
+            whatsapp={student?.familyPhone ?? student?.guardianPhone}
+            notAvailable={notAvailable}
+          />
+          <PhoneFieldRow
+            label={t('students.phone')}
+            phone={getStudentPhone(student)}
+            whatsapp={student?.whatsapp ?? student?.phone}
+            notAvailable={notAvailable}
+          />
+          <p>{t('common.branch', { defaultValue: 'نمایندگی' })}: {getBranchName(student) || notAvailable}</p>
+          <p>{t('common.status')}: {getEnrollmentStatus(student) || notAvailable}</p>
         </div>
         {renderCardActions(student)}
       </div>
@@ -637,12 +1078,19 @@ export const CrudPage = ({ config }: CrudPageProps) => {
         <p>{t('students.students_count')}: {klass.studentCount ?? 0}</p>
         <p>{t('students.subjects_count')}: {klass.assignedSubjectCount ?? 0}</p>
         <p>{t('students.teachers_count')}: {klass.assignedTeacherCount ?? 0}</p>
+        <p>{t('common.room', { defaultValue: 'Room' })}: {valueOrFallback(klass.room, notAvailable)}</p>
+        <p>{t('attendance.status', { defaultValue: 'Status' })}: {valueOrFallback(klass.attendanceStatus ?? klass.status ?? (klass.active !== false ? t('common.active') : ''), notAvailable)}</p>
       </div>
       {renderCardActions(
         klass,
-        <Button size="sm" onClick={() => navigateToRegister(klass)}>
-          {t('common.register', { defaultValue: 'Register' })}
-        </Button>
+        <>
+          <Button size="sm" onClick={() => navigateToRegister(klass)}>
+            {t('common.register', { defaultValue: 'Register' })}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => openDetails(klass, 'classes')} disabled={isDetailsLoading}>
+            {t('common.view_details', { defaultValue: 'View Details' })}
+          </Button>
+        </>
       )}
     </Card>
   );
@@ -655,11 +1103,16 @@ export const CrudPage = ({ config }: CrudPageProps) => {
         <p className="mt-3 text-2xl font-semibold">{subject.title || notAvailable}</p>
       </div>
       <div className={`space-y-3 text-sm ${entityBodyTextClass}`}>
-        <p>{t('common.class')}: {subject.className || notAvailable}</p>
-        <p>{t('subjects.teacher')}: {subject.teacherName || notAvailable}</p>
-        <p>{t('subjects.code')}: {subject.code || notAvailable}</p>
+        <p>{t('common.class')}: {valueOrFallback(subject.className ?? subject.classId, notAvailable)}</p>
+        <p>{t('subjects.teacher')}: {valueOrFallback(subject.teacherName ?? subject.teacher, notAvailable)}</p>
+        <p>{t('subjects.code')}: {valueOrFallback(subject.code, notAvailable)}</p>
       </div>
-      {renderCardActions(subject)}
+      {renderCardActions(
+        subject,
+        <Button size="sm" variant="outline" onClick={() => openDetails(subject, 'subjects')} disabled={isDetailsLoading}>
+          {t('common.view_details', { defaultValue: 'View Details' })}
+        </Button>
+      )}
     </Card>
   );
 
@@ -676,8 +1129,14 @@ export const CrudPage = ({ config }: CrudPageProps) => {
             </div>
           </div>
           <div className={`space-y-3 text-sm ${entityMutedTextClass} ${i18n.language === 'en' ? 'text-left' : 'text-right'}`}>
-            <p>{t('students.phone')}: {teacher.phone || notAvailable}</p>
-            <p>{t('students.email')}: {teacher.email || notAvailable}</p>
+            <PhoneFieldRow
+              label={t('students.phone')}
+              phone={teacher.phone}
+              whatsapp={teacher.whatsapp}
+              notAvailable={notAvailable}
+            />
+            <p>{t('students.email')}: {valueOrFallback(teacher.email, notAvailable)}</p>
+            <p>{t('common.branch', { defaultValue: 'نمایندگی' })}: {valueOrFallback(teacher.branchName ?? teacher.branchId, notAvailable)}</p>
           </div>
           {renderCardActions(teacher)}
         </div>
@@ -696,8 +1155,14 @@ export const CrudPage = ({ config }: CrudPageProps) => {
           </div>
         </div>
         <div className={`space-y-3 text-sm ${entityMutedTextClass} ${i18n.language === 'en' ? 'text-left' : 'text-right'}`}>
-          <p>{t('common.email')}: {account.email || notAvailable}</p>
-          <p>{t('common.phone')}: {account.phone || notAvailable}</p>
+          <p>{t('common.email')}: {valueOrFallback(account.email, notAvailable)}</p>
+          <PhoneFieldRow
+            label={t('common.phone')}
+            phone={account.phone}
+            whatsapp={account.whatsapp}
+            notAvailable={notAvailable}
+          />
+          <p>{t('common.branch', { defaultValue: 'نمایندگی' })}: {valueOrFallback(account.branchName ?? account.branchId, notAvailable)}</p>
           <p>{t('common.status')}: {account.active ? t('common.active') : 'Inactive'}</p>
         </div>
         {renderCardActions(account)}
@@ -710,7 +1175,7 @@ export const CrudPage = ({ config }: CrudPageProps) => {
         <div className="space-y-4 p-5">
           {renderAvatar(notification, notification.title)}
           <p className="text-xs uppercase tracking-[0.25em] text-sky-300">
-            {notification.publishDate ? new Date(notification.publishDate).toLocaleDateString() : notAvailable}
+            {notification.publishDate ? formatJalaliDate(notification.publishDate, i18n.language) : notAvailable}
           </p>
           <h3 className={`text-2xl font-semibold ${entityTitleClass}`}>{notification.title || notAvailable}</h3>
           <p className={`text-sm leading-7 ${entityMutedTextClass}`}>{notification.description || notification.message || notAvailable}</p>
@@ -741,12 +1206,19 @@ export const CrudPage = ({ config }: CrudPageProps) => {
         </div>
         <div className={`space-y-3 text-sm ${entityMutedTextClass} ${i18n.language === 'en' ? 'text-left' : 'text-right'}`}>
           {config.listFields.slice(0, 5).map((field) => {
-            const rawValue = item[field.key];
-            const value = rawValue === null || rawValue === undefined || rawValue === '' ? notAvailable : rawValue;
+            const rawValue = getFieldDisplayValue(item, field.key);
+            if (isPhoneListFieldKey(field.key) && typeof rawValue === 'string' && rawValue.trim()) {
+              return (
+                <div key={field.key} className="space-y-2">
+                  <p className={entityBodyTextClass}>{translateField(field.label)}</p>
+                  <PhoneContactBlock phone={rawValue} whatsapp={item?.whatsapp} variant="card" />
+                </div>
+              );
+            }
             return (
               <p key={field.key}>
                 <span className={entityBodyTextClass}>{translateField(field.label)}:</span>{' '}
-                {Array.isArray(value) ? value.join(', ') : String(value)}
+                {valueOrFallback(rawValue, notAvailable)}
               </p>
             );
           })}
@@ -802,22 +1274,30 @@ export const CrudPage = ({ config }: CrudPageProps) => {
     </>
   ) : null;
   const viewControls = (
-    <div className="inline-flex rounded-2xl border border-white/10 bg-white/5 p-1">
+    <div className={`inline-flex rounded-2xl border p-1 ${isDark ? 'border-white/10 bg-white/5' : 'border-slate-300 bg-slate-100'}`}>
       <button
         type="button"
         onClick={() => setViewMode('card')}
-        className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${viewMode === 'card' ? 'bg-sky-500/20 text-sky-100' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
+        className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+          viewMode === 'card'
+            ? (isDark ? 'bg-sky-500/25 text-sky-100' : 'bg-sky-600 text-white shadow-sm')
+            : (isDark ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-slate-700 hover:bg-white hover:text-slate-900')
+        }`}
       >
         <LayoutGrid className="h-4 w-4" />
-        Card
+        {t('common.card_view', { defaultValue: 'نمای کارت' })}
       </button>
       <button
         type="button"
         onClick={() => setViewMode('table')}
-        className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${viewMode === 'table' ? 'bg-sky-500/20 text-sky-100' : 'text-slate-300 hover:bg-white/10 hover:text-white'}`}
+        className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+          viewMode === 'table'
+            ? (isDark ? 'bg-sky-500/25 text-sky-100' : 'bg-sky-600 text-white shadow-sm')
+            : (isDark ? 'text-slate-300 hover:bg-white/10 hover:text-white' : 'text-slate-700 hover:bg-white hover:text-slate-900')
+        }`}
       >
         <Table2 className="h-4 w-4" />
-        Table
+        {t('common.table_view', { defaultValue: 'نمای جدول' })}
       </button>
     </div>
   );
@@ -849,8 +1329,8 @@ export const CrudPage = ({ config }: CrudPageProps) => {
             onChange={setSearch}
             placeholder={t('common.search_placeholder', { entity: pageTitle })}
             createLabel={t('common.add_entity', { entity: entityLabel })}
-            onCreate={canCreate ? openCreateModal : undefined}
-            createVisible={canCreate && config.fields.length > 0}
+            onCreate={allowQuickCreate ? openCreateModal : undefined}
+            createVisible={allowQuickCreate && config.fields.length > 0}
             extraActions={listControls}
           />
         )}
@@ -917,9 +1397,34 @@ export const CrudPage = ({ config }: CrudPageProps) => {
             <div>
               <p className="text-sm font-semibold text-[var(--color-text-strong)]">{t('common.resources')}</p>
               <ul className="mt-3 space-y-2 text-sm text-[var(--color-text)]">
-                {(aiRecommendation.recommendation?.resources ?? []).map((resource: string) => (
-                  <li key={resource} className="rounded-2xl bg-[var(--color-surface-strong)] px-4 py-3">{resource}</li>
-                ))}
+                {(aiRecommendation.recommendation?.suggestedResources ?? aiRecommendation.recommendation?.resources ?? []).map((resource: any, index: number) => {
+                  if (typeof resource === 'string') {
+                    return (
+                      <li key={`${resource}-${index}`} className="rounded-2xl bg-[var(--color-surface-strong)] px-4 py-3">
+                        {resource}
+                      </li>
+                    );
+                  }
+
+                  const title = resource?.title || t('common.resource', { defaultValue: 'Resource' });
+                  const meta = [resource?.kindLabel, resource?.description].filter(Boolean).join(' • ');
+                  return (
+                    <li key={`${title}-${index}`} className="rounded-2xl bg-[var(--color-surface-strong)] px-4 py-3">
+                      <p className="font-medium text-[var(--color-text-strong)]">{title}</p>
+                      {meta ? <p className="mt-1 text-xs text-[var(--color-text-muted)]">{meta}</p> : null}
+                      {resource?.url ? (
+                        <a
+                          href={resource.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 inline-flex text-xs text-sky-400 underline-offset-2 hover:underline"
+                        >
+                          {t('common.open_link', { defaultValue: 'Open link' })}
+                        </a>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
             <div>
@@ -932,6 +1437,71 @@ export const CrudPage = ({ config }: CrudPageProps) => {
             </div>
           </div>
         </Card>
+      )}
+
+      {selectedAiResultId && (
+        <ExamResultInsightsPanel
+          resultId={selectedAiResultId}
+          canRegenerate
+          onClose={() => setSelectedAiResultId(null)}
+        />
+      )}
+
+      {selectedAiExamId && (
+        <ExamResultInsightsPanel
+          examId={selectedAiExamId}
+          canRegenerate
+          onClose={() => setSelectedAiExamId(null)}
+        />
+      )}
+
+      {detailsItem && (
+        <FormModal
+          open={Boolean(detailsItem)}
+          title={detailsItem.className || detailsItem.title || t('classes.class_name', { defaultValue: 'Class Details' })}
+          onClose={() => setDetailsItem(null)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setDetailsItem(null);
+          }}
+          submitLabel={t('common.close', { defaultValue: 'Close' })}
+        >
+          <div className="space-y-4 text-sm text-slate-300">
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <p className="text-lg font-semibold text-white">{detailsItem.title || detailsItem.className}</p>
+              <p className="mt-2 leading-7">{detailsItem.description || t('common.not_available')}</p>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <p>{t('common.subject', { defaultValue: 'Subject' })}: {detailsItem.subjectName || notAvailable}</p>
+              <p>{t('common.class', { defaultValue: 'Class' })}: {detailsItem.className || detailsItem.relatedClass?.className || notAvailable}</p>
+              <p>{t('common.teacher', { defaultValue: 'Teacher' })}: {detailsItem.teacherName || detailsItem.assignedTeacherNames?.join(', ') || detailsItem.teachers?.map((teacher: any) => teacher.name).join(', ') || notAvailable}</p>
+              <p>{t('common.room', { defaultValue: 'Room' })}: {detailsItem.room || notAvailable}</p>
+              <p>{t('students.students_count')}: {detailsItem.enrolledStudentsCount ?? detailsItem.studentCount ?? 0}</p>
+              <p>{t('students.fee_amount', { defaultValue: 'Fee Amount' })}: {detailsItem.feeAmount ?? notAvailable}</p>
+              <p>{t('common.status', { defaultValue: 'Status' })}: {detailsItem.status || detailsItem.accountStatus || notAvailable}</p>
+              <p>{t('common.start_date', { defaultValue: 'Start Date' })}: {detailsItem.startDateJalali || formatJalaliDate(detailsItem.startDate, i18n.language) || notAvailable}</p>
+              <p>{t('common.end_date', { defaultValue: 'End Date' })}: {detailsItem.endDateJalali || formatJalaliDate(detailsItem.endDate, i18n.language) || notAvailable}</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div className="mb-3 flex items-center gap-2 text-white">
+                <Clock className="h-4 w-4 text-sky-300" />
+                <span>{t('common.schedule', { defaultValue: 'Schedule' })}</span>
+              </div>
+              <div className="space-y-2">
+                {(detailsItem.timetable ?? detailsItem.schedule ?? detailsItem.weeklySchedule ?? []).map((item: any, index: number) => (
+                  <div key={index} className="rounded-xl bg-slate-950/60 p-3">
+                    <p>{t('common.day_of_week', { defaultValue: 'Day' })}: {item.dayOfWeek}</p>
+                    <p>{item.startTime} - {item.endTime} ({item.durationMinutes} {t('common.minutes', { defaultValue: 'minutes' })})</p>
+                    <p>{t('attendance.opens_at', { defaultValue: 'Attendance opens at' })}: {formatJalaliTime(item.opensAt)} / {t('attendance.closes_at', { defaultValue: 'closes at' })}: {formatJalaliTime(item.closesAt)}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-emerald-100">
+              {t('attendance.status', { defaultValue: 'Status' })}: {detailsItem.attendanceStatus || detailsItem.currentSessionStatus?.status || 'closed'}
+            </div>
+          </div>
+        </FormModal>
       )}
 
       {isModalOpen && (

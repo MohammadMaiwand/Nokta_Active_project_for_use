@@ -1,0 +1,1241 @@
+{
+  "metadata": {
+    "createdAt": "2026-05-27T12:31:09.578Z",
+    "mongoUri": "mongodb://localhost:27017/nokta_academy",
+    "environment": "development"
+  },
+  "collections": {
+    "branches": [
+      {
+        "_id": "6a16e1db34db8d5c47fb72bf",
+        "name": "نمایندگی تست",
+        "code": "QA-BR",
+        "address": "QA Branch Street",
+        "city": "Kabul",
+        "country": "Afghanistan",
+        "phone": "0700000000",
+        "email": "branch.qa@nokta.local",
+        "ownerId": null,
+        "managerId": null,
+        "active": true,
+        "timezone": "Asia/Kabul",
+        "deleteRequestedAt": null,
+        "deleteRequestedBy": null,
+        "ownerDeleteApprovedAt": null,
+        "ownerDeleteApprovedBy": null,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "auditHistory": [],
+        "createdAt": "2026-05-27T12:21:47.159Z",
+        "updatedAt": "2026-05-27T12:21:47.159Z"
+      }
+    ],
+    "users": [
+      {
+        "_id": "6a16e1db34db8d5c47fb7361",
+        "name": "Super Admin QA",
+        "email": "superadmin.qa@nokta.local",
+        "phone": "",
+        "profileImage": "",
+        "password": "$2a$12$TUYPT4JmfIpeJY7.STrPVeBvv7vlPUfp/8/RezSBgXhLDxm0IUAVO",
+        "role": "super_admin",
+        "status": "active",
+        "permissions": {},
+        "permissionKeys": [],
+        "revokedPermissionKeys": [],
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "familyId": null,
+        "parentProfileId": null,
+        "ownerProfileId": null,
+        "firstName": "",
+        "lastName": "",
+        "fatherName": "",
+        "whatsapp": "",
+        "address": "",
+        "gender": "other",
+        "salaryType": "fixed",
+        "fixedSalary": 0,
+        "percentageRate": 35,
+        "customPercentage": 0,
+        "walletBalance": 0,
+        "totalStudents": 0,
+        "totalSalaryEarned": 0,
+        "assignedSubjects": [],
+        "assignedClasses": [],
+        "classId": null,
+        "subjectId": null,
+        "assignedTeacherId": null,
+        "feeAmount": 0,
+        "paidAmount": 0,
+        "remainingBalance": 0,
+        "active": true,
+        "emailVerifiedAt": null,
+        "phoneVerifiedAt": null,
+        "mustChangePassword": false,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": "2026-05-27T12:31:06.571Z",
+        "lastLoginIp": "::1",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "joinDate": "2026-05-27T12:21:47.567Z",
+        "passwordChangedAt": "2026-05-27T12:21:47.569Z",
+        "passwordHistory": [
+          {
+            "changedAt": "2026-05-27T12:21:47.569Z"
+          }
+        ],
+        "loginDevices": [
+          {
+            "deviceId": "web-browser",
+            "userAgent": "node",
+            "ipAddress": "::1",
+            "lastSeenAt": "2026-05-27T12:31:06.568Z",
+            "trusted": false
+          }
+        ],
+        "auditHistory": [],
+        "createdAt": "2026-05-27T12:21:47.569Z",
+        "updatedAt": "2026-05-27T12:31:06.594Z"
+      },
+      {
+        "_id": "6a16e1db34db8d5c47fb738c",
+        "name": "Admin QA",
+        "email": "admin.qa@nokta.local",
+        "phone": "",
+        "profileImage": "",
+        "password": "$2a$12$KWKaayoELif7aHTABAQ5We8fP6P86DC/20indXHuMyR4CPI.hZzR6",
+        "role": "admin",
+        "status": "active",
+        "permissions": {},
+        "permissionKeys": [],
+        "revokedPermissionKeys": [],
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "familyId": null,
+        "parentProfileId": null,
+        "ownerProfileId": null,
+        "firstName": "",
+        "lastName": "",
+        "fatherName": "",
+        "whatsapp": "",
+        "address": "",
+        "gender": "other",
+        "salaryType": "fixed",
+        "fixedSalary": 0,
+        "percentageRate": 35,
+        "customPercentage": 0,
+        "walletBalance": 0,
+        "totalStudents": 0,
+        "totalSalaryEarned": 0,
+        "assignedSubjects": [],
+        "assignedClasses": [],
+        "classId": null,
+        "subjectId": null,
+        "assignedTeacherId": null,
+        "feeAmount": 0,
+        "paidAmount": 0,
+        "remainingBalance": 0,
+        "active": true,
+        "emailVerifiedAt": null,
+        "phoneVerifiedAt": null,
+        "mustChangePassword": false,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": "2026-05-27T12:31:07.192Z",
+        "lastLoginIp": "::1",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "joinDate": "2026-05-27T12:21:47.899Z",
+        "passwordChangedAt": "2026-05-27T12:21:47.900Z",
+        "passwordHistory": [
+          {
+            "changedAt": "2026-05-27T12:21:47.900Z"
+          }
+        ],
+        "loginDevices": [
+          {
+            "deviceId": "web-browser",
+            "userAgent": "node",
+            "ipAddress": "::1",
+            "lastSeenAt": "2026-05-27T12:31:07.192Z",
+            "trusted": false
+          }
+        ],
+        "auditHistory": [],
+        "createdAt": "2026-05-27T12:21:47.900Z",
+        "updatedAt": "2026-05-27T12:31:07.194Z"
+      },
+      {
+        "_id": "6a16e1dc34db8d5c47fb7396",
+        "name": "Teacher QA",
+        "email": "teacher.qa@nokta.local",
+        "phone": "0700000001",
+        "profileImage": "",
+        "password": "$2a$12$rXystY41h8etLNH/qfwgzuw.BwKqHZM90uA6sVROn4qBylLZbq1/W",
+        "role": "teacher",
+        "status": "active",
+        "permissions": {},
+        "permissionKeys": [],
+        "revokedPermissionKeys": [],
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "familyId": null,
+        "parentProfileId": null,
+        "ownerProfileId": null,
+        "teacherId": "TCHR-QA-001",
+        "firstName": "",
+        "lastName": "",
+        "fatherName": "",
+        "whatsapp": "0700000001",
+        "address": "",
+        "gender": "other",
+        "salaryType": "fixed",
+        "fixedSalary": 15000,
+        "percentageRate": 35,
+        "customPercentage": 0,
+        "walletBalance": 0,
+        "totalStudents": 0,
+        "totalSalaryEarned": 0,
+        "assignedSubjects": [
+          "6a16e1dc34db8d5c47fb739a"
+        ],
+        "assignedClasses": [
+          "6a16e1dc34db8d5c47fb7398"
+        ],
+        "classId": null,
+        "subjectId": null,
+        "assignedTeacherId": null,
+        "feeAmount": 0,
+        "paidAmount": 0,
+        "remainingBalance": 0,
+        "active": true,
+        "emailVerifiedAt": null,
+        "phoneVerifiedAt": null,
+        "mustChangePassword": false,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": "2026-05-27T12:31:07.683Z",
+        "lastLoginIp": "::1",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "joinDate": "2026-05-27T12:21:48.219Z",
+        "passwordChangedAt": "2026-05-27T12:21:48.220Z",
+        "passwordHistory": [
+          {
+            "changedAt": "2026-05-27T12:21:48.220Z"
+          }
+        ],
+        "loginDevices": [
+          {
+            "deviceId": "web-browser",
+            "userAgent": "node",
+            "ipAddress": "::1",
+            "lastSeenAt": "2026-05-27T12:31:07.683Z",
+            "trusted": false
+          }
+        ],
+        "auditHistory": [],
+        "createdAt": "2026-05-27T12:21:48.220Z",
+        "updatedAt": "2026-05-27T12:31:07.686Z"
+      },
+      {
+        "_id": "6a16e1dc34db8d5c47fb73a0",
+        "name": "Parent QA",
+        "email": "parent.qa@nokta.local",
+        "phone": "0700000003",
+        "profileImage": "",
+        "password": "$2a$12$lJXnRcORHMlgVrIbAZS6R.dqqo4bQJwkSZ0FKQeV./GBu.yS3zVKW",
+        "role": "parent",
+        "status": "active",
+        "permissions": {},
+        "permissionKeys": [],
+        "revokedPermissionKeys": [],
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "familyId": "6a16e1dc34db8d5c47fb739e",
+        "parentProfileId": "6a16e1dc34db8d5c47fb73a2",
+        "ownerProfileId": null,
+        "firstName": "",
+        "lastName": "",
+        "fatherName": "",
+        "whatsapp": "",
+        "address": "",
+        "gender": "other",
+        "salaryType": "fixed",
+        "fixedSalary": 0,
+        "percentageRate": 35,
+        "customPercentage": 0,
+        "walletBalance": 0,
+        "totalStudents": 0,
+        "totalSalaryEarned": 0,
+        "assignedSubjects": [],
+        "assignedClasses": [],
+        "classId": null,
+        "subjectId": null,
+        "assignedTeacherId": null,
+        "feeAmount": 0,
+        "paidAmount": 0,
+        "remainingBalance": 0,
+        "active": true,
+        "emailVerifiedAt": null,
+        "phoneVerifiedAt": null,
+        "mustChangePassword": false,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": "2026-05-27T12:31:08.471Z",
+        "lastLoginIp": "::1",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "joinDate": "2026-05-27T12:21:48.544Z",
+        "passwordChangedAt": "2026-05-27T12:21:48.545Z",
+        "passwordHistory": [
+          {
+            "changedAt": "2026-05-27T12:21:48.545Z"
+          }
+        ],
+        "loginDevices": [
+          {
+            "deviceId": "web-browser",
+            "userAgent": "node",
+            "ipAddress": "::1",
+            "lastSeenAt": "2026-05-27T12:31:08.471Z",
+            "trusted": false
+          }
+        ],
+        "auditHistory": [],
+        "createdAt": "2026-05-27T12:21:48.544Z",
+        "updatedAt": "2026-05-27T12:31:08.472Z"
+      },
+      {
+        "_id": "6a16e1dc34db8d5c47fb73a6",
+        "name": "Student QA",
+        "email": "student.qa@nokta.local",
+        "phone": "0700000002",
+        "profileImage": "",
+        "password": "$2a$12$vg4gidOmiDRuSBb69uPrv.mTlbJltkaQV/Hrc4EpwcsKas26ZV2ya",
+        "role": "student",
+        "status": "active",
+        "permissions": {},
+        "permissionKeys": [],
+        "revokedPermissionKeys": [],
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "familyId": "6a16e1dc34db8d5c47fb739e",
+        "parentProfileId": "6a16e1dc34db8d5c47fb73a2",
+        "ownerProfileId": null,
+        "studentId": "STD-QA-001",
+        "firstName": "",
+        "lastName": "",
+        "fatherName": "",
+        "whatsapp": "",
+        "address": "",
+        "gender": "other",
+        "salaryType": "fixed",
+        "fixedSalary": 0,
+        "percentageRate": 35,
+        "customPercentage": 0,
+        "walletBalance": 0,
+        "totalStudents": 0,
+        "totalSalaryEarned": 0,
+        "assignedSubjects": [],
+        "assignedClasses": [],
+        "classId": "6a16e1dc34db8d5c47fb7398",
+        "subjectId": "6a16e1dc34db8d5c47fb739a",
+        "assignedTeacherId": "6a16e1dc34db8d5c47fb7396",
+        "feeAmount": 0,
+        "paidAmount": 0,
+        "remainingBalance": 0,
+        "active": true,
+        "emailVerifiedAt": null,
+        "phoneVerifiedAt": null,
+        "mustChangePassword": false,
+        "failedLoginAttempts": 0,
+        "lockedUntil": null,
+        "lastLoginAt": "2026-05-27T12:31:08.106Z",
+        "lastLoginIp": "::1",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "joinDate": "2026-05-27T12:21:48.866Z",
+        "passwordChangedAt": "2026-05-27T12:21:48.867Z",
+        "passwordHistory": [
+          {
+            "changedAt": "2026-05-27T12:21:48.868Z"
+          }
+        ],
+        "loginDevices": [
+          {
+            "deviceId": "web-browser",
+            "userAgent": "node",
+            "ipAddress": "::1",
+            "lastSeenAt": "2026-05-27T12:31:08.106Z",
+            "trusted": false
+          }
+        ],
+        "auditHistory": [],
+        "createdAt": "2026-05-27T12:21:48.867Z",
+        "updatedAt": "2026-05-27T12:31:08.107Z"
+      }
+    ],
+    "families": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb739e",
+        "guardianName": "Parent QA",
+        "guardianEmail": "parent.qa@nokta.local",
+        "guardianPhone": "0700000003",
+        "students": [
+          "6a16e1dc34db8d5c47fb73a4"
+        ],
+        "notes": "",
+        "createdAt": "2026-05-27T12:21:48.237Z",
+        "__v": 0
+      }
+    ],
+    "parentProfiles": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb73a2",
+        "userId": "6a16e1dc34db8d5c47fb73a0",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "guardianName": "Parent QA",
+        "guardianPhone": "0700000003",
+        "guardianEmail": "parent.qa@nokta.local",
+        "relationType": "guardian",
+        "linkedStudentIds": [
+          "6a16e1dc34db8d5c47fb73a4"
+        ],
+        "readOnlyAccess": true,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:21:48.548Z",
+        "updatedAt": "2026-05-27T12:21:48.872Z"
+      }
+    ],
+    "familyLinks": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb73ab",
+        "parentId": "6a16e1dc34db8d5c47fb73a2",
+        "studentId": "6a16e1dc34db8d5c47fb73a4",
+        "relationType": "guardian",
+        "isPrimary": true,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:21:48.875Z",
+        "updatedAt": "2026-05-27T12:21:48.875Z"
+      }
+    ],
+    "students": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb73a4",
+        "rollNo": "QA-ROLL-001",
+        "studentId": "STD-QA-001",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "firstName": "Ahmad",
+        "lastName": "QA",
+        "fatherName": "Karim QA",
+        "familyPhone": "0700000003",
+        "whatsapp": "0700000002",
+        "familyEmail": "parent.qa@nokta.local",
+        "loginEmail": "student.qa@nokta.local",
+        "profileImage": "",
+        "gender": "male",
+        "registrationEndDate": null,
+        "registrationExpiryDate": null,
+        "accountStatus": "active",
+        "warningSentAt": null,
+        "blockedAt": null,
+        "classId": "6a16e1dc34db8d5c47fb7398",
+        "subjectId": "6a16e1dc34db8d5c47fb739a",
+        "teacherId": "6a16e1dc34db8d5c47fb7396",
+        "feeAmount": 2000,
+        "paidAmount": 2000,
+        "remainingBalance": 0,
+        "status": "active",
+        "familyId": "6a16e1dc34db8d5c47fb739e",
+        "parentProfileId": "6a16e1dc34db8d5c47fb73a2",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "registrationDate": "2026-05-27T12:21:48.550Z",
+        "registrationStartDate": "2026-05-27T12:21:48.550Z",
+        "createdAt": "2026-05-27T12:21:48.551Z",
+        "updatedAt": "2026-05-27T12:21:48.551Z"
+      }
+    ],
+    "classes": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb7398",
+        "title": "صنف تست QA",
+        "shortDescription": "Class for final QA",
+        "description": "Class for final QA",
+        "fullDescription": "Class for final QA",
+        "category": "general",
+        "department": "general",
+        "level": "",
+        "language": "multilingual",
+        "currency": "AFN",
+        "imageUrl": "",
+        "thumbnailUrl": "",
+        "galleryImages": [],
+        "totalDurationWeeks": 0,
+        "registrationOpen": true,
+        "featured": false,
+        "subjectId": "6a16e1dc34db8d5c47fb739a",
+        "teacherId": "6a16e1dc34db8d5c47fb7396",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "className": "صنف تست QA",
+        "name": "صنف تست QA",
+        "classCode": "QA-CLASS-001",
+        "genderRestriction": "coed",
+        "feeAmount": 1500,
+        "assignedSubjects": [
+          "6a16e1dc34db8d5c47fb739a"
+        ],
+        "assignedTeachers": [
+          "6a16e1dc34db8d5c47fb7396"
+        ],
+        "studentCount": 0,
+        "examSchedule": [],
+        "room": "R-101",
+        "capacity": 30,
+        "startDate": null,
+        "endDate": null,
+        "active": true,
+        "ownerApprovalRequiredForDeletion": true,
+        "ownerDeleteApprovedAt": null,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "weeklySchedule": [],
+        "createdAt": "2026-05-27T12:21:48.224Z",
+        "updatedAt": "2026-05-27T12:21:48.229Z"
+      }
+    ],
+    "subjects": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb739a",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "title": "مضمون تست QA",
+        "code": "QA-SUB-001",
+        "classId": "6a16e1dc34db8d5c47fb7398",
+        "classIds": [
+          "6a16e1dc34db8d5c47fb7398"
+        ],
+        "feeAmount": 500,
+        "teacher": "6a16e1dc34db8d5c47fb7396",
+        "examCount": 0,
+        "activeStatus": true,
+        "description": "Subject for final QA verification",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:21:48.227Z",
+        "updatedAt": "2026-05-27T12:21:48.227Z"
+      }
+    ],
+    "courses": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb73b9",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "title": {
+          "en": "QA Course",
+          "fa": "کورس QA",
+          "ps": "QA کورس"
+        },
+        "shortDescription": {
+          "en": "Course for QA",
+          "fa": "کورس برای QA",
+          "ps": "د QA لپاره کورس"
+        },
+        "slug": "qa-course",
+        "description": {
+          "en": "Complete QA course",
+          "fa": "کورس کامل QA",
+          "ps": "بشپړ QA کورس"
+        },
+        "linkedClassId": "6a16e1dc34db8d5c47fb7398",
+        "level": "",
+        "currency": "AFN",
+        "galleryImages": [],
+        "registrationOpen": true,
+        "duration": "3 months",
+        "fee": 2000,
+        "instructor": "6a16e1dc34db8d5c47fb7396",
+        "teacher": "6a16e1dc34db8d5c47fb7396",
+        "subjects": [
+          "6a16e1dc34db8d5c47fb739a"
+        ],
+        "schedule": "16:41-17:11",
+        "capacity": 0,
+        "enrolledCount": 0,
+        "enrollmentStatus": "open",
+        "imageUrl": "",
+        "academicCategory": "general",
+        "category": "general",
+        "startDate": null,
+        "endDate": null,
+        "language": "multilingual",
+        "visibility": "public",
+        "status": "active",
+        "featured": true,
+        "createdBy": null,
+        "updatedBy": null,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "requirements": {
+          "en": "",
+          "fa": "",
+          "ps": ""
+        },
+        "learningOutcomes": {
+          "en": "",
+          "fa": "",
+          "ps": ""
+        },
+        "createdAt": "2026-05-27T12:21:48.890Z",
+        "updatedAt": "2026-05-27T12:21:48.890Z"
+      }
+    ],
+    "timetable": [
+      {
+        "_id": "6a16e1dc34db8d5c47fb73af",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "classId": "6a16e1dc34db8d5c47fb7398",
+        "subjectId": "6a16e1dc34db8d5c47fb739a",
+        "teacherId": "6a16e1dc34db8d5c47fb7396",
+        "dayOfWeek": 3,
+        "startTime": "16:41",
+        "endTime": "17:11",
+        "durationMinutes": 30,
+        "room": "R-101",
+        "academicYear": "1405",
+        "semester": "semester_1",
+        "deliveryMode": "in_person",
+        "onlineLink": "",
+        "notes": "",
+        "isActive": true,
+        "active": true,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:21:48.880Z",
+        "updatedAt": "2026-05-27T12:21:48.880Z"
+      },
+      {
+        "_id": "6a16e1dc34db8d5c47fb73b0",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "classId": "6a16e1dc34db8d5c47fb7398",
+        "subjectId": "6a16e1dc34db8d5c47fb739a",
+        "teacherId": "6a16e1dc34db8d5c47fb7396",
+        "dayOfWeek": 3,
+        "startTime": "17:31",
+        "endTime": "18:01",
+        "durationMinutes": 30,
+        "room": "R-101",
+        "academicYear": "1405",
+        "semester": "semester_1",
+        "deliveryMode": "in_person",
+        "onlineLink": "",
+        "notes": "",
+        "isActive": true,
+        "active": true,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:21:48.880Z",
+        "updatedAt": "2026-05-27T12:21:48.880Z"
+      },
+      {
+        "_id": "6a16e1dc34db8d5c47fb73b1",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "classId": "6a16e1dc34db8d5c47fb7398",
+        "subjectId": "6a16e1dc34db8d5c47fb739a",
+        "teacherId": "6a16e1dc34db8d5c47fb7396",
+        "dayOfWeek": 3,
+        "startTime": "16:01",
+        "endTime": "16:31",
+        "durationMinutes": 30,
+        "room": "R-101",
+        "academicYear": "1405",
+        "semester": "semester_1",
+        "deliveryMode": "in_person",
+        "onlineLink": "",
+        "notes": "",
+        "isActive": true,
+        "active": true,
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:21:48.880Z",
+        "updatedAt": "2026-05-27T12:21:48.880Z"
+      }
+    ],
+    "attendance": [],
+    "exams": [],
+    "results": [],
+    "notifications": [],
+    "messages": [],
+    "studentMessages": [],
+    "enrollments": [],
+    "payments": [],
+    "financeEntries": [],
+    "expenses": [],
+    "salaryTransactions": [],
+    "sessionTokens": [],
+    "auditLogs": [
+      {
+        "_id": "6a16e2b1b57ec8cf2f9fb706",
+        "actor": "6a16e1db34db8d5c47fb7361",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb7361",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:25:21.537Z",
+        "updatedAt": "2026-05-27T12:25:21.537Z"
+      },
+      {
+        "_id": "6a16e2b1b57ec8cf2f9fb70c",
+        "actor": "6a16e1db34db8d5c47fb738c",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb738c",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:25:21.876Z",
+        "updatedAt": "2026-05-27T12:25:21.876Z"
+      },
+      {
+        "_id": "6a16e2b2b57ec8cf2f9fb712",
+        "actor": "6a16e1dc34db8d5c47fb7396",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb7396",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:25:22.200Z",
+        "updatedAt": "2026-05-27T12:25:22.200Z"
+      },
+      {
+        "_id": "6a16e2b2b57ec8cf2f9fb719",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a6",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:25:22.518Z",
+        "updatedAt": "2026-05-27T12:25:22.518Z"
+      },
+      {
+        "_id": "6a16e2b2b57ec8cf2f9fb71f",
+        "actor": "6a16e1dc34db8d5c47fb73a0",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a0",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:25:22.835Z",
+        "updatedAt": "2026-05-27T12:25:22.835Z"
+      },
+      {
+        "_id": "6a16e2d1b57ec8cf2f9fb741",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a6",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:25:53.786Z",
+        "updatedAt": "2026-05-27T12:25:53.786Z"
+      },
+      {
+        "_id": "6a16e36ff2458a976ffdd794",
+        "actor": "6a16e1db34db8d5c47fb7361",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb7361",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:28:31.404Z",
+        "updatedAt": "2026-05-27T12:28:31.404Z"
+      },
+      {
+        "_id": "6a16e36ff2458a976ffdd79a",
+        "actor": "6a16e1db34db8d5c47fb738c",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb738c",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:28:31.743Z",
+        "updatedAt": "2026-05-27T12:28:31.743Z"
+      },
+      {
+        "_id": "6a16e370f2458a976ffdd7a0",
+        "actor": "6a16e1dc34db8d5c47fb7396",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb7396",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:28:32.061Z",
+        "updatedAt": "2026-05-27T12:28:32.061Z"
+      },
+      {
+        "_id": "6a16e370f2458a976ffdd7a7",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a6",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:28:32.384Z",
+        "updatedAt": "2026-05-27T12:28:32.384Z"
+      },
+      {
+        "_id": "6a16e370f2458a976ffdd7ad",
+        "actor": "6a16e1dc34db8d5c47fb73a0",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a0",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:28:32.702Z",
+        "updatedAt": "2026-05-27T12:28:32.702Z"
+      },
+      {
+        "_id": "6a16e398552ab3c341540599",
+        "actor": "6a16e1db34db8d5c47fb7361",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb7361",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:12.204Z",
+        "updatedAt": "2026-05-27T12:29:12.204Z"
+      },
+      {
+        "_id": "6a16e398552ab3c34154059f",
+        "actor": "6a16e1db34db8d5c47fb738c",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb738c",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:12.548Z",
+        "updatedAt": "2026-05-27T12:29:12.548Z"
+      },
+      {
+        "_id": "6a16e398552ab3c3415405a5",
+        "actor": "6a16e1dc34db8d5c47fb7396",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb7396",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:12.867Z",
+        "updatedAt": "2026-05-27T12:29:12.867Z"
+      },
+      {
+        "_id": "6a16e399552ab3c3415405ac",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a6",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:13.186Z",
+        "updatedAt": "2026-05-27T12:29:13.186Z"
+      },
+      {
+        "_id": "6a16e399552ab3c3415405b2",
+        "actor": "6a16e1dc34db8d5c47fb73a0",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a0",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:13.503Z",
+        "updatedAt": "2026-05-27T12:29:13.503Z"
+      },
+      {
+        "_id": "6a16e399552ab3c34154063f",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "ATTENDANCE_ACCESS",
+        "target": "",
+        "targetType": "/api/attendance",
+        "severity": "warning",
+        "metadata": {
+          "method": "POST",
+          "url": "/api/attendance/mark",
+          "requestBody": {
+            "timetableId": "6a16e1dc34db8d5c47fb73b0",
+            "status": "present",
+            "attendeeType": "student"
+          }
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:13.749Z",
+        "updatedAt": "2026-05-27T12:29:13.749Z"
+      },
+      {
+        "_id": "6a16e399552ab3c34154064e",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "ATTENDANCE_ACCESS",
+        "target": "",
+        "targetType": "/api/attendance",
+        "severity": "info",
+        "metadata": {
+          "method": "POST",
+          "url": "/api/attendance/mark",
+          "requestBody": {
+            "timetableId": "6a16e1dc34db8d5c47fb73af",
+            "status": "present",
+            "attendeeType": "student"
+          }
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:13.773Z",
+        "updatedAt": "2026-05-27T12:29:13.773Z"
+      },
+      {
+        "_id": "6a16e399552ab3c34154065b",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "ATTENDANCE_ACCESS",
+        "target": "",
+        "targetType": "/api/attendance",
+        "severity": "warning",
+        "metadata": {
+          "method": "POST",
+          "url": "/api/attendance/mark",
+          "requestBody": {
+            "timetableId": "6a16e1dc34db8d5c47fb73af",
+            "status": "present",
+            "attendeeType": "student"
+          }
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:13.792Z",
+        "updatedAt": "2026-05-27T12:29:13.792Z"
+      },
+      {
+        "_id": "6a16e399552ab3c341540664",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "ATTENDANCE_ACCESS",
+        "target": "",
+        "targetType": "/api/attendance",
+        "severity": "warning",
+        "metadata": {
+          "method": "POST",
+          "url": "/api/attendance/mark",
+          "requestBody": {
+            "timetableId": "6a16e1dc34db8d5c47fb73b1",
+            "status": "present",
+            "attendeeType": "student"
+          }
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:29:13.804Z",
+        "updatedAt": "2026-05-27T12:29:13.804Z"
+      },
+      {
+        "_id": "6a16e40a51c41e7a31552861",
+        "actor": "6a16e1db34db8d5c47fb7361",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb7361",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:31:06.627Z",
+        "updatedAt": "2026-05-27T12:31:06.627Z"
+      },
+      {
+        "_id": "6a16e40b51c41e7a31552867",
+        "actor": "6a16e1db34db8d5c47fb738c",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1db34db8d5c47fb738c",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:31:07.201Z",
+        "updatedAt": "2026-05-27T12:31:07.201Z"
+      },
+      {
+        "_id": "6a16e40b51c41e7a3155286d",
+        "actor": "6a16e1dc34db8d5c47fb7396",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb7396",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:31:07.695Z",
+        "updatedAt": "2026-05-27T12:31:07.695Z"
+      },
+      {
+        "_id": "6a16e40c51c41e7a31552874",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a6",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:31:08.113Z",
+        "updatedAt": "2026-05-27T12:31:08.113Z"
+      },
+      {
+        "_id": "6a16e40c51c41e7a3155287a",
+        "actor": "6a16e1dc34db8d5c47fb73a0",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "AUTH_LOGIN_SUCCESS",
+        "target": "6a16e1dc34db8d5c47fb73a0",
+        "targetType": "user",
+        "severity": "info",
+        "metadata": {
+          "deviceId": "web-browser"
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:31:08.479Z",
+        "updatedAt": "2026-05-27T12:31:08.479Z"
+      },
+      {
+        "_id": "6a16e40c51c41e7a31552907",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "ATTENDANCE_ACCESS",
+        "target": "",
+        "targetType": "/api/attendance",
+        "severity": "warning",
+        "metadata": {
+          "method": "POST",
+          "url": "/api/attendance/mark",
+          "requestBody": {
+            "timetableId": "6a16e1dc34db8d5c47fb73b0",
+            "status": "present",
+            "attendeeType": "student"
+          }
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:31:08.865Z",
+        "updatedAt": "2026-05-27T12:31:08.865Z"
+      },
+      {
+        "_id": "6a16e40c51c41e7a31552914",
+        "actor": "6a16e1dc34db8d5c47fb73a6",
+        "branchId": "6a16e1db34db8d5c47fb72bf",
+        "action": "ATTENDANCE_ACCESS",
+        "target": "",
+        "targetType": "/api/attendance",
+        "severity": "warning",
+        "metadata": {
+          "method": "POST",
+          "url": "/api/attendance/mark",
+          "requestBody": {
+            "timetableId": "6a16e1dc34db8d5c47fb73af",
+            "status": "present",
+            "attendeeType": "student"
+          }
+        },
+        "ipAddress": "::1",
+        "userAgent": "node",
+        "isDeleted": false,
+        "deletedAt": null,
+        "deletedBy": null,
+        "createdAt": "2026-05-27T12:31:08.894Z",
+        "updatedAt": "2026-05-27T12:31:08.894Z"
+      }
+    ]
+  }
+}

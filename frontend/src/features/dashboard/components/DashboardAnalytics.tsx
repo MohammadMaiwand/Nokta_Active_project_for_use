@@ -19,6 +19,8 @@ import { BarChart3, CreditCard, DollarSign, TrendingUp, Users } from 'lucide-rea
 import { Card } from '@/components/ui/Card';
 import { chartTheme } from '@/constants/chartTheme';
 import { ChartCard, EmptyStateCard } from '@/features/dashboard/components/DashboardWidgets';
+import { formatCurrency } from '@/utils/formatters';
+import { formatJalaliMonth } from '@/utils/date';
 
 const COLORS = ['#38bdf8', '#22c55e', '#f97316', '#a855f7', '#fb7185', '#0ea5e9'];
 
@@ -34,7 +36,7 @@ interface DashboardAnalyticsProps {
 }
 
 function monthLabel(year: number, month: number, locale: string) {
-  return new Date(year, month - 1, 1).toLocaleString(locale, { month: 'short', year: 'numeric' });
+  return formatJalaliMonth(year, month, locale);
 }
 
 function renderPieLabel({
@@ -190,7 +192,7 @@ export default function DashboardAnalytics({ summary, loading }: DashboardAnalyt
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm uppercase tracking-wider text-slate-400">{t('common.cash_flow')}</p>
-              <h3 className="mt-3 text-3xl font-semibold text-white">${(totalIncome - totalExpenses).toLocaleString()}</h3>
+              <h3 className="mt-3 text-3xl font-semibold text-white">{formatCurrency(totalIncome - totalExpenses, i18n.resolvedLanguage)}</h3>
             </div>
             <TrendingUp className="h-8 w-8 rounded-lg bg-blue-50 p-2 text-green-500" />
           </div>
@@ -200,7 +202,7 @@ export default function DashboardAnalytics({ summary, loading }: DashboardAnalyt
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm uppercase tracking-wider text-slate-400">{t('common.total_income')}</p>
-              <h3 className="mt-3 text-3xl font-semibold text-white">${totalIncome.toLocaleString()}</h3>
+              <h3 className="mt-3 text-3xl font-semibold text-white">{formatCurrency(totalIncome, i18n.resolvedLanguage)}</h3>
             </div>
             <DollarSign className="h-8 w-8 rounded-lg bg-green-50 p-2 text-green-500" />
           </div>
@@ -210,7 +212,7 @@ export default function DashboardAnalytics({ summary, loading }: DashboardAnalyt
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm uppercase tracking-wider text-slate-400">{t('finance.total_expenses')}</p>
-              <h3 className="mt-3 text-3xl font-semibold text-white">${totalExpenses.toLocaleString()}</h3>
+              <h3 className="mt-3 text-3xl font-semibold text-white">{formatCurrency(totalExpenses, i18n.resolvedLanguage)}</h3>
             </div>
             <CreditCard className="h-8 w-8 rounded-lg bg-rose-50 p-2 text-rose-500" />
           </div>

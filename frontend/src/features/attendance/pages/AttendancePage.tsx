@@ -1,18 +1,29 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, Clock, TimerReset } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { PageHeader, DataTable, FormModal, SearchFilterBar } from '@/shared/components/Common';
 import { attendanceService } from '@/features/attendance/services/attendanceService';
+import { timetableService, type TimetablePayload } from '@/features/timetable/services/timetableService';
 import { normalizeRole } from '@/features/resources/config/modules';
 import { useAuthStore } from '@/store/authStore';
 import { useDebounce } from '@/hooks/useDebounce';
 import { matchesSearch, sortCollection, type ListSortDirection, type ListSortField } from '@/utils/listSearchSort';
+import { formatJalaliDate, formatJalaliTime } from '@/utils/date';
+import { JalaliDateInput } from '@/components/forms/JalaliDateInput';
+import { formatIsoToJalaliInput, isValidJalaliDateInput, jalaliInputToIsoDate } from '@/utils/jalaliDateInput';
+
+function translateAttendanceMessage(t: ReturnType<typeof useTranslation>['t'], message?: string, messageCode?: string) {
+  if (messageCode === 'not_started') return t('attendance.session_not_started');
+  if (messageCode === 'expired') return t('attendance.session_expired');
+  if (messageCode === 'not_active') return t('attendance.session_not_active');
+  return message || t('attendance.session_not_active');
+}
 
 function getStatusBadge(status: string) {
   if (status === 'present' || status === 'online_auto_marked') {
@@ -33,12 +44,15 @@ export function AttendancePage() {
   const user = useAuthStore((state) => state.user);
   const role = normalizeRole((user?.role as any) ?? null);
   const canManage = ['super_admin', 'admin', 'branch_manager', 'teacher'].includes(role ?? '');
+  const canCreateSession = ['super_admin', 'admin'].includes(role ?? '');
+  const canSelfCheckIn = role === 'student';
 
-  const locale = useMemo(() => {
-    if (i18n.resolvedLanguage === 'fa') return 'fa-AF';
-    if (i18n.resolvedLanguage === 'ps') return 'ps-AF';
-    return 'en-US';
-  }, [i18n.resolvedLanguage]);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const [filters, setFilters] = useState({
     classId: '',
@@ -50,11 +64,25 @@ export function AttendancePage() {
   const [sortField, setSortField] = useState<ListSortField>('date');
   const [sortDirection, setSortDirection] = useState<ListSortDirection>('desc');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSessionModalOpen, setIsSessionModalOpen] = useState(false);
   const [formError, setFormError] = useState('');
+  const [sessionError, setSessionError] = useState('');
+  const [sessionForm, setSessionForm] = useState<TimetablePayload>({
+    classId: '',
+    subjectId: '',
+    teacherId: '',
+    room: '',
+    dayOfWeek: new Date().getDay(),
+    startTime: `${String(new Date().getHours()).padStart(2, '0')}:00`,
+    endTime: `${String(Math.min(new Date().getHours() + 1, 23)).padStart(2, '0')}:00`,
+    academicYear: '1405',
+    semester: 'semester_1',
+    isActive: true
+  });
   const [formData, setFormData] = useState({
     studentId: '',
     classId: '',
-    attendanceDate: new Date().toISOString().slice(0, 10),
+    attendanceDate: formatIsoToJalaliInput(new Date()),
     session: 'morning',
     status: 'present',
     notes: ''
@@ -63,9 +91,13 @@ export function AttendancePage() {
 
   const queryFilters = useMemo(() => {
     return Object.entries(filters).reduce((acc, [key, value]) => {
-      if (value) {
-        acc[key as keyof typeof filters] = value;
+      if (!value) return acc;
+      if (key === 'date') {
+        const isoDate = jalaliInputToIsoDate(value);
+        if (isoDate) acc.date = isoDate;
+        return acc;
       }
+      acc[key as keyof typeof filters] = value;
       return acc;
     }, {} as Record<string, string>);
   }, [filters]);
@@ -84,6 +116,35 @@ export function AttendancePage() {
     queryKey: ['attendance-options', role],
     queryFn: attendanceService.options
   });
+  const { data: timetableClasses = [] } = useQuery({
+    queryKey: ['attendance-session-classes'],
+    queryFn: timetableService.classes,
+    enabled: canCreateSession
+  });
+  const { data: sessionSubjects = [] } = useQuery({
+    queryKey: ['attendance-session-subjects', sessionForm.classId],
+    queryFn: () => timetableService.subjects(sessionForm.classId),
+    enabled: canCreateSession && Boolean(sessionForm.classId)
+  });
+  const { data: sessionTeachers = [] } = useQuery({
+    queryKey: ['attendance-session-teachers', sessionForm.classId, sessionForm.subjectId],
+    queryFn: () => timetableService.teachers(sessionForm.classId && sessionForm.subjectId ? { classId: sessionForm.classId, subjectId: sessionForm.subjectId } : {}),
+    enabled: canCreateSession && Boolean(sessionForm.classId && sessionForm.subjectId)
+  });
+
+  const { data: sessions } = useQuery({
+    queryKey: ['attendance-active-sessions'],
+    queryFn: attendanceService.activeSessions,
+    refetchInterval: 30_000
+  });
+  const { data: dailyReport } = useQuery({
+    queryKey: ['attendance-daily-report', queryFilters],
+    queryFn: () => attendanceService.dailyReport(queryFilters),
+    enabled: canManage
+  });
+  const activeClasses = sessions?.active ?? [];
+  const upcomingClasses = sessions?.upcoming ?? [];
+  const closedClasses = sessions?.closed ?? [];
 
   const statusOptions = useMemo(
     () => [
@@ -128,7 +189,7 @@ export function AttendancePage() {
       setFormData({
         studentId: '',
         classId: '',
-        attendanceDate: new Date().toISOString().slice(0, 10),
+        attendanceDate: formatIsoToJalaliInput(new Date()),
         session: 'morning',
         status: 'present',
         notes: ''
@@ -136,6 +197,38 @@ export function AttendancePage() {
     },
     onError: (error: any) => {
       setFormError(error?.response?.data?.message ?? error?.message ?? t('attendance.record_error', { defaultValue: 'Unable to record attendance.' }));
+    }
+  });
+
+  const checkInMutation = useMutation({
+    mutationFn: attendanceService.mark,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['attendance-records'] });
+      queryClient.invalidateQueries({ queryKey: ['attendance-active-sessions'] });
+    },
+    onError: (error: any) => {
+      const payload = error?.response?.data;
+      setFormError(translateAttendanceMessage(t, payload?.message, payload?.messageCode) || t('attendance.record_error', { defaultValue: 'Unable to record attendance.' }));
+    }
+  });
+
+  const createSessionMutation = useMutation({
+    mutationFn: async () => {
+      const conflict = await timetableService.checkConflicts(sessionForm);
+      if (conflict.hasConflict) {
+        throw new Error(conflict.conflicts.map((item) => item.message).join(' '));
+      }
+      return timetableService.create(sessionForm);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['attendance-active-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['attendance-daily-report'] });
+      setIsSessionModalOpen(false);
+      setSessionError('');
+    },
+    onError: (error: any) => {
+      setSessionError(error?.response?.data?.message ?? error?.message ?? t('attendance.session_create_error', { defaultValue: 'Unable to create attendance session.' }));
     }
   });
 
@@ -169,7 +262,7 @@ export function AttendancePage() {
     {
       key: 'attendanceDate',
       label: t('common.date', { defaultValue: 'Date' }),
-      render: (item: any) => new Date(item.attendanceDate).toLocaleDateString(locale)
+      render: (item: any) => formatJalaliDate(item.attendanceDate, i18n.resolvedLanguage)
     },
     {
       key: 'session',
@@ -197,6 +290,16 @@ export function AttendancePage() {
     return sortCollection(filtered, sortField, sortDirection);
   }, [debouncedSearch, records, sortDirection, sortField]);
 
+  const formatDuration = (target?: string) => {
+    if (!target) return '';
+    const remaining = new Date(target).getTime() - now.getTime();
+    if (remaining <= 0) return '00:00';
+    const totalSeconds = Math.floor(remaining / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -211,11 +314,80 @@ export function AttendancePage() {
                 {t('common.add_entity', { entity: t('common.attendance_record', { defaultValue: 'Attendance Record' }) })}
               </Button>
             )}
+            {canCreateSession && (
+              <Button type="button" variant="outline" onClick={() => setIsSessionModalOpen(true)}>
+                {t('attendance.create_class_session', { defaultValue: 'فعال‌سازی حاضری صنف' })}
+              </Button>
+            )}
           </div>
         }
       />
 
       {isError && <Card className="p-6 text-rose-200">{t('attendance.load_error', { defaultValue: 'Unable to load attendance data.' })}</Card>}
+      {formError && <Card className="border border-rose-500/40 bg-rose-500/5 p-4 text-rose-200">{formError}</Card>}
+      {sessionError && <Card className="border border-rose-500/40 bg-rose-500/5 p-4 text-rose-200">{sessionError}</Card>}
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card className="p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="text-sm uppercase tracking-[0.25em] text-emerald-300">{t('attendance.active_now', { defaultValue: 'Active Now' })}</p>
+            <Clock className="h-5 w-5 text-emerald-300" />
+          </div>
+          <div className="space-y-3">
+            {activeClasses.length ? activeClasses.map((klass) => (
+              <div key={klass.timetableId ?? klass._id} className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-semibold text-white">{klass.className}</p>
+                    <p className="mt-1 text-sm text-slate-300">{klass.subjectName || t('common.subject')} - {klass.teacherName || t('common.teacher')}</p>
+                    <p className="mt-1 text-xs text-emerald-200">{t('attendance.closes_in', { defaultValue: 'Closes in' })}: {formatDuration(klass.closesAt ?? klass.currentSessionStatus?.closesAt)}</p>
+                  </div>
+                  {canSelfCheckIn ? (
+                    <Button size="sm" onClick={() => checkInMutation.mutate({ timetableId: klass.timetableId ?? klass._id, status: 'present' })} disabled={checkInMutation.isPending}>
+                      {t('attendance.check_in', { defaultValue: 'Check in' })}
+                    </Button>
+                  ) : null}
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-800">
+                  <div className="h-full rounded-full bg-emerald-400" style={{ width: '68%' }} />
+                </div>
+              </div>
+            )) : <p className="text-sm text-slate-400">{t('attendance.no_active_classes', { defaultValue: 'No active classes right now.' })}</p>}
+          </div>
+        </Card>
+
+        <Card className="p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="text-sm uppercase tracking-[0.25em] text-sky-300">{t('attendance.upcoming', { defaultValue: 'Upcoming' })}</p>
+            <TimerReset className="h-5 w-5 text-sky-300" />
+          </div>
+          <div className="space-y-3">
+            {upcomingClasses.length ? upcomingClasses.slice(0, 5).map((klass) => (
+              <div key={klass.timetableId ?? klass._id} className="rounded-xl border border-sky-400/20 bg-sky-500/10 p-4">
+                <p className="font-semibold text-white">{klass.className}</p>
+                <p className="mt-1 text-sm text-slate-300">{klass.subjectName || t('common.subject')} - {klass.teacherName || t('common.teacher')}</p>
+                <p className="mt-1 text-sm text-slate-300">{formatJalaliDate(klass.startsAt, i18n.resolvedLanguage)} - {formatJalaliTime(klass.startsAt)}</p>
+                <p className="mt-1 text-xs text-sky-200">{translateAttendanceMessage(t, klass.message, klass.messageCode)}</p>
+                <Button className="mt-3" size="sm" variant="outline" disabled>{t('attendance.upcoming', { defaultValue: 'Upcoming' })}</Button>
+              </div>
+            )) : <p className="text-sm text-slate-400">{t('attendance.no_upcoming_classes', { defaultValue: 'No upcoming scheduled classes.' })}</p>}
+          </div>
+        </Card>
+
+        <Card className="p-5">
+          <p className="mb-4 text-sm uppercase tracking-[0.25em] text-slate-400">{t('attendance.closed', { defaultValue: 'Closed' })}</p>
+          <div className="space-y-3">
+            {closedClasses.length ? closedClasses.slice(0, 6).map((klass) => (
+              <div key={klass.timetableId ?? klass._id} className="rounded-xl border border-slate-700 bg-slate-900/70 p-4">
+                <p className="font-semibold text-white">{klass.className}</p>
+                <p className="mt-1 text-sm text-slate-400">{klass.subjectName || t('common.subject')} - {klass.startTime}-{klass.endTime}</p>
+                <p className="mt-1 text-sm text-slate-400">{translateAttendanceMessage(t, klass.message, klass.messageCode)}</p>
+                <Button className="mt-3" size="sm" variant="outline" disabled>{t('attendance.closed', { defaultValue: 'Closed' })}</Button>
+              </div>
+            )) : <p className="text-sm text-slate-400">{t('attendance.no_closed_classes', { defaultValue: 'No closed classes to show.' })}</p>}
+          </div>
+        </Card>
+      </div>
 
       <Card className="p-6">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -233,7 +405,7 @@ export function AttendancePage() {
           </div>
           <div>
             <label className="mb-2 block text-sm text-slate-300">{t('common.date', { defaultValue: 'Date' })}</label>
-            <Input type="date" value={filters.date} onChange={(event) => setFilters((current) => ({ ...current, date: event.target.value }))} />
+            <JalaliDateInput value={filters.date} onChange={(date) => setFilters((current) => ({ ...current, date }))} />
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
@@ -246,6 +418,33 @@ export function AttendancePage() {
           </Button>
         </div>
       </Card>
+
+      {canManage && (
+        <Card className="p-6">
+          <p className="text-sm uppercase tracking-[0.3em] text-slate-400">{t('attendance.daily_report', { defaultValue: 'Daily Report' })}</p>
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            {(dailyReport?.sessions ?? []).slice(0, 6).map((session) => (
+              <div key={session.timetableId} className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold text-white">{session.className}</p>
+                    <p className="mt-1 text-sm text-slate-300">{session.subjectName} - {session.teacherName}</p>
+                    <p className="mt-1 text-xs text-slate-400">{session.startTime} - {session.endTime}</p>
+                  </div>
+                  <span className="rounded-full bg-slate-900/80 px-3 py-1 text-xs text-slate-200">{session.totalEnrolledStudents} {t('common.students')}</span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 text-center text-sm sm:grid-cols-4">
+                  <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-100">{session.presentStudentsCount}<br />{t('attendance.present')}</div>
+                  <div className="rounded-xl bg-rose-500/10 p-3 text-rose-100">{session.absentStudentsCount}<br />{t('attendance.absent')}</div>
+                  <div className="rounded-xl bg-amber-500/10 p-3 text-amber-100">{session.lateStudentsCount}<br />{t('attendance.late')}</div>
+                  <div className="rounded-xl bg-sky-500/10 p-3 text-sky-100">{session.attendancePercentage ?? 0}%<br />{t('attendance.attendance_percentage')}</div>
+                </div>
+              </div>
+            ))}
+            {!dailyReport?.sessions?.length && <p className="text-sm text-slate-400">{t('common.no_records_found')}</p>}
+          </div>
+        </Card>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         <Card className="p-6"><p className="text-sm text-slate-400">{t('attendance.total_records', { defaultValue: 'Total Records' })}</p><p className="mt-3 text-3xl font-semibold text-white">{summaryLoading ? '...' : summary?.totalRecords ?? 0}</p></Card>
@@ -342,10 +541,21 @@ export function AttendancePage() {
               return;
             }
 
+            if (!isValidJalaliDateInput(formData.attendanceDate)) {
+              setFormError(t('errors.invalid_jalali_date', { defaultValue: 'Date must be in Hijri Shamsi format, for example 1405/2/1.' }));
+              return;
+            }
+
+            const attendanceDate = jalaliInputToIsoDate(formData.attendanceDate);
+            if (!attendanceDate) {
+              setFormError(t('errors.invalid_jalali_date', { defaultValue: 'Date must be in Hijri Shamsi format, for example 1405/2/1.' }));
+              return;
+            }
+
             createMutation.mutate({
               studentId: formData.studentId,
               classId: formData.classId,
-              attendanceDate: formData.attendanceDate,
+              attendanceDate,
               session: formData.session,
               status: formData.status,
               notes: formData.notes,
@@ -388,7 +598,11 @@ export function AttendancePage() {
           <div className="grid gap-4 md:grid-cols-3">
             <div>
               <label className="mb-1 block text-sm text-slate-300">{t('common.date', { defaultValue: 'Date' })}</label>
-              <Input type="date" value={formData.attendanceDate} onChange={(event) => setFormData((current) => ({ ...current, attendanceDate: event.target.value }))} />
+              <JalaliDateInput
+                value={formData.attendanceDate}
+                required
+                onChange={(attendanceDate) => setFormData((current) => ({ ...current, attendanceDate }))}
+              />
             </div>
             <div>
               <label className="mb-1 block text-sm text-slate-300">{t('attendance.session', { defaultValue: 'Session' })}</label>
@@ -409,6 +623,76 @@ export function AttendancePage() {
               className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 outline-none backdrop-blur-sm transition focus:border-primary focus:ring-2 focus:ring-primary/30"
             />
           </div>
+        </FormModal>
+      )}
+
+      {isSessionModalOpen && canCreateSession && (
+        <FormModal
+          open={isSessionModalOpen}
+          title={t('attendance.create_class_session', { defaultValue: 'فعال‌سازی حاضری صنف' })}
+          onClose={() => {
+            setIsSessionModalOpen(false);
+            setSessionError('');
+          }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!sessionForm.classId || !sessionForm.subjectId || !sessionForm.teacherId || !sessionForm.startTime || !sessionForm.endTime) {
+              setSessionError(t('common.required_fields', { defaultValue: 'صنف، مضمون، استاد و وقت ضروری است.' }));
+              return;
+            }
+            createSessionMutation.mutate();
+          }}
+          submitLabel={t('attendance.activate_attendance', { defaultValue: 'فعال‌سازی حاضری' })}
+          loading={createSessionMutation.isPending}
+        >
+          {sessionError && <div className="rounded-2xl border border-rose-500/50 bg-rose-500/10 p-3 text-sm text-rose-200">{sessionError}</div>}
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm text-slate-300">{t('common.class')}</label>
+              <Select
+                value={sessionForm.classId}
+                options={timetableClasses.map((item) => ({ value: item._id, label: item.className ?? item.name ?? item._id }))}
+                placeholder={t('attendance.select_class')}
+                onChange={(value) => setSessionForm((current) => ({ ...current, classId: String(value), subjectId: '', teacherId: '' }))}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-slate-300">{t('common.subject')}</label>
+              <Select
+                value={sessionForm.subjectId}
+                options={sessionSubjects.map((item) => ({ value: item._id, label: item.title ?? item.name ?? item._id }))}
+                placeholder={sessionForm.classId ? t('common.subject') : t('common.select_class_first')}
+                disabled={!sessionForm.classId}
+                onChange={(value) => setSessionForm((current) => ({ ...current, subjectId: String(value), teacherId: '' }))}
+              />
+              {sessionForm.classId && !sessionSubjects.length && <p className="mt-2 text-sm text-amber-200">{t('common.no_subject_for_class')}</p>}
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-slate-300">{t('common.teacher')}</label>
+              <Select
+                value={sessionForm.teacherId}
+                options={sessionTeachers.map((item) => ({ value: item._id, label: item.name ?? item._id }))}
+                placeholder={sessionForm.subjectId ? t('common.teacher') : t('common.select_subject_first')}
+                disabled={!sessionForm.subjectId}
+                onChange={(value) => setSessionForm((current) => ({ ...current, teacherId: String(value) }))}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-slate-300">{t('common.room')}</label>
+              <Input value={sessionForm.room} onChange={(event) => setSessionForm((current) => ({ ...current, room: event.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-slate-300">{t('common.start_time')}</label>
+              <Input type="time" value={sessionForm.startTime} onChange={(event) => setSessionForm((current) => ({ ...current, startTime: event.target.value }))} />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm text-slate-300">{t('common.end_time')}</label>
+              <Input type="time" value={sessionForm.endTime} onChange={(event) => setSessionForm((current) => ({ ...current, endTime: event.target.value }))} />
+            </div>
+          </div>
+          <p className="text-sm text-slate-400">
+            {t('attendance.session_visibility_hint', { defaultValue: 'این حاضری فقط برای حساب‌های مربوط به همین صنف، مضمون و استاد نمایش داده می‌شود.' })}
+          </p>
         </FormModal>
       )}
     </div>

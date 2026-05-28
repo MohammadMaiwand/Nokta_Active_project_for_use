@@ -4,5 +4,6 @@
   "method_bank": "Bank Transfer",
   "method_mobile": "Mobile Money",
   "method_card": "Card",
-  "reference": "Reference Number"
+  "reference": "نمبر حواله",
+  "payment_summary": "خلاصه پرداخت‌ها"
 }

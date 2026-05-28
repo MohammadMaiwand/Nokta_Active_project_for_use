@@ -3,6 +3,9 @@
   "total_teachers": "ټول ښوونکي",
   "total_classes": "ټول ټولګي",
   "total_subjects": "ټول مضامین",
+  "total_exams": "ټولې ازموینې",
+  "total_results": "ټولې پایلې",
+  "total_branches": "ټولې څانګې",
   "total_books": "ټول کتابونه",
   "total_income": "ټول عاید",
   "notifications": "خبرتیاوې",
@@ -52,5 +55,12 @@
   "librarian_dashboard": "د کتابتون ډشبورډ",
   "parent_dashboard": "د والد ډشبورډ",
   "owner_dashboard": "د مالک ډشبورډ",
-  "branch_manager_dashboard": "د څانګې مدیر ډشبورډ"
+  "branch_manager_dashboard": "د څانګې مدیر ډشبورډ",
+  "my_students": "زما زده کوونکي",
+  "my_classes": "زما ټولګي",
+  "my_subjects": "زما مضامین",
+  "my_notifications": "زما خبرتیاوې",
+  "my_enrollment_trend": "د زده کوونکو روند",
+  "my_workspace": "زما کاري ځای",
+  "teacher_workspace_description": "ستاسو ټولګي، زده کوونکي، مضامین، وخت جدول او معاش — یوازې ستاسو تدریس ته."
 }

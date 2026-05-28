@@ -21,6 +21,7 @@
   "load_error": "Unable to load attendance data.",
   "clear_filters": "Clear Filters",
   "total_records": "Total Records",
+  "attendance_summary": "Attendance Summary",
   "students_covered": "Students Covered",
   "attendance_trend": "Attendance Trend",
   "session_breakdown": "Session Breakdown",
@@ -34,5 +35,9 @@
   "loading_classes": "Loading classes...",
   "select_class": "Select class",
   "notes": "Notes",
-  "record_error": "Unable to record attendance."
+  "record_error": "Unable to record attendance.",
+  "session_not_started": "Attendance session has not started yet.",
+  "session_expired": "Attendance time has expired.",
+  "session_not_active": "Attendance session is not active right now.",
+  "attendance_percentage": "Attendance %"
 }

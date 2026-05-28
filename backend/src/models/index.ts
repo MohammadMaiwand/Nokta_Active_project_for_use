@@ -1,4 +1,6 @@
 import './Advertisement';
+import './AIClassExamInsight';
+import './AIResultInsight';
 import './Announcement';
 import './Attendance';
 import './AttendancePolicy';
@@ -17,6 +19,7 @@ import './FamilyLink';
 import './FinanceEntry';
 import './LanguageSetting';
 import './LearningResource';
+import './Message';
 import './Notification';
 import './Owner';
 import './Parent';

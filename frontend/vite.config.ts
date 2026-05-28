@@ -126,6 +126,10 @@ export default defineConfig({
             return 'icons';
           }
 
+          if (normalizedId.includes('/jspdf/') || normalizedId.includes('/html2canvas/')) {
+            return 'pdf-tools';
+          }
+
           if (
             normalizedId.includes('/react/') ||
             normalizedId.includes('/react-dom/') ||
@@ -147,7 +151,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://127.0.0.1:8081'
+      '/api': 'http://127.0.0.1:8081',
+      '/uploads': 'http://127.0.0.1:8081'
     }
   }
 });

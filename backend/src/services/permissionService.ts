@@ -14,7 +14,7 @@ export interface PermissionPrincipal {
 export class PermissionService {
   getRoutePolicy(pathname: string, method: string) {
     const normalizedMethod = method.toUpperCase();
-    return enterpriseRoutePolicies.find((policy) => {
+    const matches = enterpriseRoutePolicies.filter((policy) => {
       if (!pathname.startsWith(policy.prefix)) {
         return false;
       }
@@ -25,6 +25,12 @@ export class PermissionService {
 
       return policy.methods.map((item) => item.toUpperCase()).includes(normalizedMethod);
     });
+
+    if (!matches.length) {
+      return undefined;
+    }
+
+    return matches.sort((left, right) => right.prefix.length - left.prefix.length)[0];
   }
 
   isPublicRoute(pathname: string, method: string) {

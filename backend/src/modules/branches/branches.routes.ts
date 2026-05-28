@@ -6,6 +6,7 @@ import { createError, createResponse } from '../../helpers/response';
 import { Branch } from '../../models/Branch';
 import { Owner } from '../../models/Owner';
 import { User } from '../../models/User';
+import { afghanPhoneField } from '../../validators/fieldSchemas';
 
 const router = Router();
 const idParamSchema = Joi.object({
@@ -21,7 +22,7 @@ const branchSchema = Joi.object({
     address: Joi.string().optional(),
     city: Joi.string().optional(),
     country: Joi.string().optional(),
-    phone: Joi.string().optional(),
+    phone: afghanPhoneField(false),
     email: Joi.string().email().optional(),
     ownerId: Joi.string().hex().length(24).optional(),
     managerId: Joi.string().hex().length(24).optional()
@@ -34,7 +35,7 @@ const branchUpdateSchema = Joi.object({
     address: Joi.string().optional(),
     city: Joi.string().optional(),
     country: Joi.string().optional(),
-    phone: Joi.string().optional(),
+    phone: afghanPhoneField(false),
     email: Joi.string().email().optional(),
     ownerId: Joi.string().hex().length(24).optional(),
     managerId: Joi.string().hex().length(24).optional(),

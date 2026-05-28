@@ -1,636 +1,465 @@
-You are a master-level senior full-stack software engineer, software architect, database engineer, AI engineer, UI/UX engineer, security engineer, and QA engineer.
+You are a senior MERN full-stack engineer. Work on my existing Nokta Academy Management System project, which is already around 82% complete. Do not rebuild from zero. Apply the following changes carefully without breaking existing working modules.
 
-You must complete the Nokta Academy Management System to 100% production-ready quality based on the existing Project_info.js structure.
+Main goal:
+Upgrade the existing academy management system into a more accurate, production-level system with correct timetable conflict prevention, timetable-based attendance, Dari Afghanistan translation, role-based dashboard isolation, clean sidebar, public class/course display, and profile management.
 
-PROJECT STACK:
-Backend:
+Technology:
+Backend: Node.js, Express, TypeScript, MongoDB, Mongoose
+Frontend: React, Vite, TypeScript, Tailwind CSS
+Existing modules include auth, users, roles, permissions, students, teachers, classes, subjects, courses, timetable, attendance, exams, results, payments, reports, dashboard, notifications, and multilingual support.
 
-* Node.js
-* Express
-* TypeScript
-* MongoDB
-* Mongoose
-* Joi
-* JWT
-* RBAC
-* Audit logging
+Important rules:
+- Preserve all existing working features.
+- Do not remove important backend models or routes unless explicitly requested.
+- Refactor safely.
+- Use existing architecture, services, routes, stores, and UI components where possible.
+- Add validation, permission checks, and audit logs for all sensitive changes.
+- Run backend and frontend build/typecheck after changes.
+- Fix all TypeScript errors.
 
-Frontend:
+1. Smart Timetable System
 
-* React
-* Vite
-* TypeScript
-* TailwindCSS
-* React Query
-* Zustand
-* i18next
-* PWA
+Improve the timetable module.
 
-IMPORTANT RULES:
+Add two timetable creation modes:
 
-* Do NOT ask the user for confirmation after each step.
-* Do NOT stop and ask “Continue?”, “Submit?”, or “Should I proceed?”
-* Work autonomously from start to finish.
-* Analyze the existing architecture before modifying files.
-* Do not break any existing working features.
-* Use the existing route/module/style patterns from Project_info.js.
-* Create all missing files, folders, models, APIs, services, validators, routes, frontend pages, components, hooks, translations, theme fixes, tests, and configs automatically.
-* Preserve existing backend and frontend build success.
-* After each major module, run checks and fix errors immediately.
-* Final output must be a complete, stable, professional academy management system.
+A. Auto Generate Timetable
+- Add a button: “Auto Generate Timetable”.
+- System should generate timetable automatically based on:
+  - class
+  - subject
+  - teacher
+  - room
+  - available days
+  - available time slots
+  - duration
+- Auto generation must avoid conflicts.
 
-═══════════════════════════════════════
+B. Manual Timetable
+- Add a button: “Create Manually”.
+- User can manually create timetable entries.
+- Before saving, system must check conflicts.
+- If conflict exists, show clear warning and prevent save unless admin confirms, if confirmation mode already exists.
 
-1. COMPLETE COURSE / EDUCATIONAL PROGRAM MODULE
-   ═══════════════════════════════════════
-
-Create a complete Courses / Educational Programs module.
-
-Backend:
-Create:
-
-* backend/src/modules/courses/courses.routes.ts
-* backend/src/modules/courses/courses.controller.ts
-* backend/src/modules/courses/courses.service.ts
-* backend/src/modules/courses/courses.validation.ts
-* backend/src/models/Course.ts if missing
-
-Register route in:
-
-* backend/src/routes/index.ts
-
-API base:
-
-* /api/courses
-
-Course fields:
-
-* title
-* slug
-* description
-* duration
-* fee
-* teacher
-* subjects
-* schedule
-* capacity
-* enrolledCount
-* startDate
-* endDate
-* imageUrl
-* category
-* requirements
-* learningOutcomes
-* language
-* visibility
-* featured
-* status
-* branch
-* createdBy
-* updatedBy
-* isDeleted
-* deletedAt
-* deletedBy
-
-Implement:
-
-* GET /api/courses
-* POST /api/courses
-* GET /api/courses/:id
-* PUT /api/courses/:id
-* DELETE /api/courses/:id
-* GET /api/courses/public/home
-
-Add:
-
-* Joi validation
-* RBAC permissions
-* Audit logging
-* Soft delete
-* Search
-* Filter
-* Pagination
-* Sorting
-* Public featured courses endpoint for Home page
-
-Frontend:
-Add route/page:
-
-* /courses
-
-Add module config in:
-
-* frontend/src/features/resources/config/modules.ts
-
-Add Home page integration:
-
-* Show featured courses dynamically from /api/courses/public/home
-* Beautiful responsive animated course cards
-* Dark/light compatible
-* Fully translated
-
-═══════════════════════════════════════
-2. PROFESSIONAL HOME PAGE REDESIGN
-═══════════════════════════════════════
-
-Redesign /home completely.
-
-Home page must include:
-
-* Hero section
-* Online academic background image slider
-* Dark overlay for readability
-* Smooth animations
-* Educational programs section from courses API
-* Announcements section from public announcements API
-* Statistics section
-* Features section
-* Testimonials section
-* Call-to-action section
-* Modern footer
-
-Image rules:
-
-* Use academic/educational images only.
-* Images must respect Islamic values and culture.
-* Avoid inappropriate photos.
-* Use safe online image URLs.
-* Add fallback if image fails.
-* Optimize loading.
-* Prevent text/card overlap.
-
-Animation rules:
-
-* Smooth professional animations.
-* No performance-heavy effects.
-* Respect responsive design.
-* Avoid layout shift.
-
-Fix:
-
-* The requested Home background style is currently missing/incomplete.
-* Implement it fully.
-
-═══════════════════════════════════════
-3. AI EXAM RESULT RECOMMENDATION SYSTEM
-═══════════════════════════════════════
-
-Connect AI assistant with exam results.
+Conflict rules:
+- One teacher cannot teach two classes at the same date/time.
+- One teacher cannot teach two subjects at the same time.
+- Two teachers cannot be assigned to the same class at the same time if the class is already occupied.
+- One room cannot be used by two classes at the same time.
+- One class cannot have two subjects at the same time.
+- Timetable overlap must check dayOfWeek, startTime, endTime, classId, teacherId, subjectId, room, and branchId.
 
 Backend:
-Extend:
-
-* backend/src/modules/results
-* backend/src/modules/ai-assistant
-
-Add endpoint:
-
-* POST /api/results/:id/ai-recommendation
-  or equivalent integrated endpoint.
-
-Logic:
-If student score is low:
-
-* Analyze subject
-* Detect weak area if available
-* Recommend:
-
-  * educational videos
-  * books
-  * lessons
-  * PDFs
-  * practice materials
-  * study plan
-  * improvement tips
-
-If student score is high:
-
-* Generate congratulation message
-* Encourage continued improvement
-
-Language:
-AI output must follow current selected language:
-
-* English
-* Dari
-* Pashto
+- Add timetable conflict validation service.
+- Add API endpoint for conflict checking.
+- Add API endpoint for auto-generation.
+- Return useful conflict messages.
 
 Frontend:
-Inside Results page:
+- Show warning messages before saving.
+- Show conflict details:
+  - teacher conflict
+  - class conflict
+  - room conflict
+  - subject conflict
+- Add clean UI for auto/manual timetable creation.
 
-* Add AI recommendation panel
-* Add generate/view recommendation button
-* Show message in selected language
-* Support dark/light mode
-* Support RTL/LTR
+2. Attendance Must Follow Timetable
 
-Do not create generic repeated messages. Make messages contextual.
+Rebuild attendance logic so student attendance depends on the class timetable.
 
-═══════════════════════════════════════
-4. FINANCE PROFIT CALCULATION
-═══════════════════════════════════════
+Rules:
+- Attendance for a class must open only when the class lesson time starts.
+- Attendance must close automatically when the lesson time ends.
+- Students can mark attendance only during their scheduled class time.
+- If the student tries before class starts, show:
+  “حاضری این صنف هنوز شروع نشده است.”
+- If the student tries after class ends, show:
+  “وقت حاضری این صنف گذشته است.”
+- If there is no active timetable session, show:
+  “در حال حاضر حاضری برای صنف شما فعال نیست.”
+- Prevent duplicate attendance for same student, same class, same timetable session, same date.
 
-Improve finance system.
+Attendance record must include:
+- studentId
+- userId
+- classId
+- subjectId
+- teacherId
+- timetableId
+- branchId
+- attendanceDate
+- checkInAt
+- status: present, absent, late
+- source: student_self_checkin, teacher_marked, admin_marked, system_auto_closed
+- session start/end time
 
-Existing modules:
+Auto-close:
+- When lesson ends, students who did not mark attendance must be marked absent automatically.
+- This can be done through cron job or backend logic when attendance summary is generated.
 
-* /api/finance
-* /api/expenses
-* /api/payments
-* Salary
-* SalaryTransaction
+Daily report:
+For each class session, show:
+- class name
+- subject
+- teacher
+- start time
+- end time
+- total enrolled students
+- present students count
+- absent students count
+- late students count
+- list of present students
+- list of absent students
 
-Implement correct formula:
+Frontend:
+- Student dashboard should show “Mark Attendance” only when current timetable session is active.
+- Teacher/admin attendance page must show active sessions and daily reports.
+- Attendance page must filter by class, subject, teacher, date, status.
 
-Net Profit = Total Student Payments - Total Expenses - Total Teacher Salaries
+3. Dependent Dropdowns: Class to Subject
+
+Everywhere in the system where class and subject are selected:
+- When class is selected, show only subjects related to that class.
+- Do not show unrelated subjects.
+- If no subject exists for the selected class, show a friendly message:
+  “برای این صنف هنوز مضمون ثبت نشده است.”
+- Prevent form submission if selected subject does not belong to selected class.
+
+Apply this in:
+- student registration
+- student edit
+- teacher assignment
+- timetable
+- exams
+- results
+- payments
+- learning resources
+- reports filters
+- any other form where class/subject are used
 
 Backend:
-Extend finance service/controller to calculate:
+- Validate classId and subjectId relationship before save.
 
-* totalStudentPayments
-* totalExpenses
-* totalTeacherSalaries
-* grossIncome
-* netProfit
-* monthlySummary
-* yearlySummary
-* date range filters
-* branch filters if applicable
+4. Class and Course Detail Pages
 
-Frontend:
-Finance page must show:
+For every class and course:
+- Create a full detail/profile page.
+- Add “View Details / معلومات بیشتر” button wherever class/course cards are shown.
 
-* Total student payments
-* Total expenses
-* Total teacher salaries
-* Net profit
-* Monthly summary
-* Yearly summary
-* Date filters
-* Clean dashboard cards/charts
-* Dark/light compatible UI
-* Full translation
+Detail page must show:
+- title/name
+- code
+- description
+- level
+- teacher
+- subjects
+- fee
+- duration
+- schedule
+- capacity
+- room
+- start date
+- end date
+- branch/نمایندگی
+- status
+- enrollment information
+- related announcements/resources if available
 
-Ensure all calculations are accurate and no duplicate salary/payment is counted.
+Access:
+- Logged-in users can view details.
+- Public users can view public classes/courses from Home if class/course visibility is public.
 
-═══════════════════════════════════════
-5. TEACHER SALARY AUTOMATION
-═══════════════════════════════════════
+5. Home Page Dynamic Sections
 
-Complete teacher salary system.
+Improve public Home page.
 
-Teacher fields must include:
+Add menu items:
+- دوره‌ها
+- صنف‌ها
+- اعلان‌ها
 
-* firstName
-* lastName
-* email
-* password
-* address
-* phone
-* whatsapp
-* salaryType
-* fixedSalaryAmount
-* percentageSalaryRate
-* assignedSubjects
-* assignedClasses
-* status
+When clicked:
+- Scroll or route to the related section on Home.
+- Show each section separately.
+- Display courses as modern cards.
+- Display classes as modern cards.
+- Display announcements as modern cards.
+- Every class/course card must have “معلومات بیشتر” button.
+- Clicking it opens the class/course detail page.
 
-Salary types:
+Design:
+- Modern, clean, responsive
+- RTL support
+- Dari labels
+- Professional spacing, image, badge, fee, teacher, date, and CTA button
 
-1. fixed
-2. percentage
+6. Dari Afghanistan Translation and Sidebar Cleanup
 
-Percentage salary rule:
-When a student registers or pays online/admin-side:
+The system must use Afghan Dari, not Iranian Persian.
 
-* Detect selected course/class/subject/teacher.
-* If teacher salary type is percentage:
-  teacherSalary = studentFee * teacherPercentage / 100
-* Create SalaryTransaction automatically.
-* Link transaction to:
+Remove these sidebar/menu items completely for now:
+- معیارهای اکادمیک
+- سیستم سازمانی
+- دستیار هوش مصنوعی
 
-  * teacher
-  * student
-  * course/class/subject
-  * payment
-  * branch
-* Show it in finance.
-* Show it in teacher dashboard.
+Rename terms everywhere in Dari:
+- شعبات → نمایندگی‌ها
+- کاربران → حساب‌ها or کارکنان depending on context
+- دانش‌آموزان → شاگردان
+- معلمان → استادان
+- کلاس‌ها → صنف‌ها
+- کلاس → صنف
+- معلم → استاد
+- دانش‌آموز → شاگرد
+- ثبت‌نام دانش‌آموز → ثبت‌نام شاگرد
+- مدیریت کاربران → مدیریت حساب‌ها
+- مدیریت شعبات → مدیریت نمایندگی‌ها
 
-Fixed salary rule:
+Apply in:
+- sidebar
+- dashboards
+- forms
+- tables
+- buttons
+- validation messages
+- empty states
+- reports
+- invoices
+- notifications
+- mobile/responsive views if present
 
-* Fixed salary must be included in teacher salary section.
-* Fixed salary must be included in finance profit calculation.
-* Prevent duplicate monthly fixed salary transactions.
+Language behavior:
+- Dari and Pashto must be RTL.
+- English must be LTR.
+- Language switching must update UI correctly.
 
-Add salary history:
+7. Profile Module
 
-* teacher
-* amount
-* type
-* source
-* month
-* year
-* status
-* payment reference
-* createdBy
+Add or improve Profile section.
 
-Frontend:
-Teacher form must support salary fields.
-Teacher dashboard must show own salary only.
-Finance page must show teacher salary totals.
+There must be a Profile option at the end of relevant dashboards/sidebar for:
+- teacher
+- admin
+- super_admin
+- staff/custom accounts if applicable
 
-═══════════════════════════════════════
-6. STRICT TEACHER DASHBOARD PERMISSIONS
-═══════════════════════════════════════
+Profile page must allow:
+- update profile image
+- update name
+- update email
+- update phone
+- change password
+- view own role
+- view own permissions if appropriate
 
-Fix role isolation.
+Security:
+- User can only update their own profile unless admin/super admin has permission.
+- Password must be hashed.
+- Do not return plain password.
+- Require current password for normal users changing password.
+- Super admin/admin can reset password only if permission allows.
 
-Teacher can ONLY see:
+UI:
+- Show avatar/profile image in navbar after login.
+- If no image, show initials.
+- Profile image should update after upload without requiring full logout.
 
-* own students
-* own classes
-* own subjects
-* own exams
-* own exam results
-* own salary
-* own profile
-* announcements visible to teachers or assigned group
+8. Teacher Dashboard Isolation
+
+Teacher must see only their own data.
+
+Teacher dashboard must show:
+- own profile info
+- own assigned classes
+- own assigned subjects
+- own timetable
+- only students registered with this teacher
+- total number of own students
+- total fee amount of own students
+- own exams
+- own exam results
+- attendance for own classes
+- messages from own students/admin
 
 Teacher must NOT see:
+- full finance module
+- all teachers
+- all students
+- all system users
+- salary of other teachers
+- admin/super admin system information
+- unrelated classes/subjects/exams/results
 
-* other teachers’ students
-* other teachers’ salaries
-* other teachers’ exams
-* total academy income
-* total student count
-* full finance reports
-* admin analytics
-* private admin reports
-
-Only these roles can see full financial/system-wide data:
-
-* super_admin
-* admin
-* owner
-* branch_manager where allowed
-
-Implement access protection in:
-
-* backend queries
-* route permissions
-* frontend ProtectedRoute
-* dashboard cards
-* API responses
-
-Do not rely only on frontend hiding. Enforce backend filtering.
-
-═══════════════════════════════════════
-7. ADVANCED ANNOUNCEMENT / NOTIFICATION SYSTEM
-═══════════════════════════════════════
-
-Complete notifications/announcements.
-
-Existing route:
-
-* /api/notifications
-
-Announcement fields:
-
-* title
-* description
-* type
-* priority
-* startDate
-* expiryDate
-* status
-* targetAudience
-* targetRoles
-* targetClasses
-* targetGroups
-* targetBranches
-* isPublic
-* isPinned
-* readBy
-* createdBy
-* updatedBy
-
-Types:
-
-* general
-* class
-* holiday
-* emergency
-* exam
-* academic
-* event
-
-Features:
-
-* CRUD
-* visibility control
-* public announcements for Home page
-* read/unread status
-* notification badges
-* pinned announcements
-* priority labels
-* expiry handling
-* multilingual content
+Backend:
+- Enforce ownership filtering by teacherId/userId.
+- Do not rely only on frontend hiding.
+- All teacher APIs must filter records by authenticated teacher.
 
 Frontend:
+- Hide unauthorized sidebar items.
+- Show only allowed dashboard cards.
+- Show clear empty states if no assigned data.
 
-* Improve /notifications module
-* Add visibility controls
-* Add pinned/read/unread UI
-* Add public announcements section on Home
-* Add notification badge in Navbar/Header
-* Full dark/light compatibility
-* Full translations
+9. Student Dashboard Isolation
 
-═══════════════════════════════════════
-8. FULL THREE-LANGUAGE TRANSLATION AUDIT
-═══════════════════════════════════════
+Student must see only their own academic data.
 
-The project uses i18next and locales.
+Student dashboard must show:
+- own profile
+- own class
+- own subject(s)
+- own teacher
+- teacher contact number
+- own timetable
+- own attendance
+- own exam results
+- own payment status if allowed
+- announcements
+- public courses/classes
+- messages section
 
-Audit all frontend files.
+Student attendance:
+- Student can mark attendance only during active timetable session.
+- If not active, show correct Dari message.
+- Student cannot mark attendance for another class or subject.
 
-Fix:
+Student must NOT see:
+- all teachers
+- all students
+- teacher salary
+- system finance
+- unrelated class data
+- unrelated subject data
+- admin information
 
-* hardcoded visible text
-* missing translation keys
-* incomplete Dari/Pashto/English labels
-* validation messages
-* menu labels
-* buttons
-* table headers
-* cards
-* empty states
-* loading states
-* error messages
-* AI messages
-* finance labels
-* salary labels
-* courses labels
-* announcements labels
-* Home page labels
+Messages:
+- Add separate message form for student to contact:
+  - teacher
+  - admin
+- Message must include subject, message body, studentId, recipient role/user, date, status.
 
-Support:
+10. Family / Parent Dashboard
 
-* English LTR
-* Dari RTL
-* Pashto RTL
+Parent/family dashboard must show only linked student data.
 
-No visible text should remain hardcoded.
+Show:
+- linked student(s)
+- student class
+- student teacher
+- student attendance
+- student exam results
+- student payment summary if allowed
+- announcements
+- message/contact form with admin
 
-═══════════════════════════════════════
-9. GLOBAL DARK MODE / LIGHT MODE AUDIT
-═══════════════════════════════════════
+Must NOT show:
+- unrelated students
+- teachers’ private information
+- salaries
+- system finance
+- admin-only pages
 
-Fix all theme problems.
+11. Permission Accuracy
 
-Audit:
+Review permission handling carefully.
 
-* Home page
-* Dashboard
-* Cards
-* Tables
-* Forms
-* Modals
-* Dropdowns
-* Footer
-* Navbar
-* Sidebar
-* Finance
-* Teacher dashboard
-* Courses
-* Notifications
-* Results
-* AI recommendation panel
+Every menu item, button, route, and backend endpoint must check:
+- role
+- permission
+- branch scope
+- ownership
 
-Requirements:
+Examples:
+- Teacher sees only own students.
+- Student sees only own records.
+- Parent sees only linked students.
+- Admin sees branch data.
+- Super admin sees all data.
+- Custom account sees only checked permissions.
 
-* Use theme tokens/classes consistently.
-* No unreadable text.
-* No white card in dark mode.
-* No black text on dark background.
-* No broken borders/shadows.
-* Theme persists after refresh.
-* Smooth transition.
-* Responsive on all devices.
+12. Reports and Dashboard Accuracy
 
-═══════════════════════════════════════
-10. GLOBAL STANDARD FEATURES
-═══════════════════════════════════════
+Make dashboards accurate and role-specific.
 
-Add or improve:
+Teacher dashboard:
+- count own students
+- sum fees of own students
+- own classes
+- own subjects
+- own exams
+- own results
 
-* Loading skeletons
-* Empty states
-* Error boundaries
-* Search/filter/pagination in CRUD modules
-* Export reports to PDF/Excel if existing structure allows
-* Better audit log display
-* Dashboard analytics
-* Form validation feedback
-* Toast notifications
-* Mobile responsiveness
-* Accessibility labels
-* SEO-friendly Home page metadata
-* PWA polish
-* Safe API error messages
+Student dashboard:
+- current class
+- current subject
+- own timetable
+- own result
+- own attendance status
 
-═══════════════════════════════════════
-11. BACKEND QUALITY REQUIREMENTS
-═══════════════════════════════════════
+Parent dashboard:
+- linked students summary
 
-Follow existing backend syntax:
+Admin/super admin:
+- broader reports based on permission and branch.
 
-* Express Router named exports
-* Joi validation with validate middleware
-* createResponse(data, message, meta)
-* createError(message)
-* createBaseSchema
-* authenticate middleware
-* RBAC checks
-* branch checks where needed
-* audit middleware
-* soft delete for business data
-* password hashing via backend/src/utils/password.ts
+Do not use fake/random data.
 
-Do not introduce inconsistent patterns.
+13. Testing Requirements
 
-Ensure:
+After implementation, test:
 
-* TypeScript build passes
-* no broken imports
-* no duplicate models
-* no duplicate routes
-* secure APIs
-* correct ownership filters
-* correct branch filters
-* correct indexes
-* correct population strategy
-* safe database queries
+Timetable:
+- teacher conflict blocked
+- class conflict blocked
+- room conflict blocked
+- auto timetable works
+- manual timetable warnings work
 
-═══════════════════════════════════════
-12. FRONTEND QUALITY REQUIREMENTS
-═══════════════════════════════════════
+Attendance:
+- attendance opens at class start
+- attendance closes at class end
+- late attendance blocked
+- duplicate attendance blocked
+- absent students generated after class ends
+- daily report works
 
-Follow existing frontend syntax:
+Dropdown:
+- selecting class filters subjects
+- invalid class/subject combination blocked
 
-* Routes in frontend/src/routes/AppRoutes.tsx
-* API calls via frontend/src/services/apiClient.ts
-* Auth via frontend/src/store/authStore.ts
-* CRUD pages via modulesConfig where suitable
-* React Query for server state
-* TailwindCSS shared components
-* ProtectedRoute role arrays
-* i18next translations
+Home:
+- courses section works
+- classes section works
+- announcements section works
+- details buttons work
 
-Ensure:
+Translation:
+- Dari terms are correct Afghan Dari
+- removed sidebar items are gone
+- RTL works
 
-* TypeScript build passes
-* no broken imports
-* no hardcoded text
-* responsive UI
-* clean component structure
-* reusable components
-* good UX
-* dark/light support
-* RTL/LTR support
+Role dashboards:
+- teacher sees only own data
+- student sees only own data
+- parent sees only linked student data
+- admin/super admin permissions work
 
-═══════════════════════════════════════
-13. FINAL TESTING CHECKLIST
-═══════════════════════════════════════
+Profile:
+- image update works
+- email update works
+- password change works
+- avatar appears in navbar
 
-Run and fix:
+Build:
+- backend npm run build/typecheck passes
+- frontend npm run build/typecheck passes
 
-* backend npm build
-* frontend npm build
-* route registration errors
-* TypeScript errors
-* missing imports
-* missing translation keys
-* dark/light mode issues
-* role permission issues
-* API auth issues
-* finance calculation accuracy
-* teacher salary calculation accuracy
-* course CRUD
-* course Home page display
-* announcement visibility
-* AI result recommendation
-* teacher dashboard isolation
-* admin dashboard visibility
-* mobile responsiveness
-
-Use commands from Project_info.js:
-
-* cd backend && npm.cmd run build
-* cd frontend && npm.cmd run build
-
-Final result:
-A complete, stable, secure, multilingual, theme-compatible, role-safe, AI-powered, professional, global-standard academy management system.
-
-Do not stop until all modules are implemented, integrated, tested, and submitted successfully.
+Final output:
+After finishing, provide a short summary of:
+- files changed
+- backend changes
+- frontend changes
+- new routes/APIs
+- tests performed
+- any remaining risks

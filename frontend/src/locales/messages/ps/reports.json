@@ -1,3 +1,19 @@
 {
-  "summary": "مالي راپورونه او د نغدو بهیر لنډیز."
+  "summary": "مالي راپورونه او د نقدو بهیر لنډیز.",
+  "student_growth": "د زده کوونکو وده",
+  "payment_growth": "د تادیاتو وده",
+  "expense_comparison": "د لګښتونو پرتله",
+  "attendance_trend": "د حاضري بهیر",
+  "expense_breakdown": "د لګښتونو وېش",
+  "generate_report": "راپور جوړول",
+  "generate_type": "د راپور ډول",
+  "generate_success": "راپور په بریالیتوب سره جوړ او خوندي شو.",
+  "generate_failed": "راپور جوړول ممکن نه شو.",
+  "saved_reports": "خوندي راپورونه",
+  "no_saved_reports": "تر اوسه خوندي راپور نشته.",
+  "type_financial": "مالي راپور",
+  "type_attendance": "د حاضري راپور",
+  "type_academic": "تحصیلي راپور",
+  "type_security": "امنیتي راپور",
+  "type_operations": "عملیاتي راپور"
 }

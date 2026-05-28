@@ -5,8 +5,13 @@ import { clearAuthSession, getStoredAuthValue, getStoredUser, isRememberedSessio
 interface UserProfile {
   id: string;
   name: string;
+  fullName?: string;
   username?: string;
   email: string;
+  phone?: string;
+  profileImage?: string;
+  status?: string;
+  branchId?: string | null;
   role: Role;
   originalRole?: string;
   canonicalRole?: string;

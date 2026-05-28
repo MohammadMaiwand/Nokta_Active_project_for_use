@@ -115,15 +115,17 @@ async function clearDatabase() {
 
 async function createSuperAdmin() {
   console.log('Creating super admin...');
-  const hashedPassword = await bcrypt.hash('12345678', 10);
+  const superAdminEmail = process.env.SEED_SUPER_ADMIN_EMAIL || 'admin@gmail.com';
+  const superAdminPassword = process.env.SEED_SUPER_ADMIN_PASSWORD || 'Admin123!';
+  const hashedPassword = await bcrypt.hash(superAdminPassword, 10);
   const superAdmin = await User.create({
     name: 'Super Admin',
-    email: 'admin@gmail.com',
+    email: superAdminEmail,
     password: hashedPassword,
     role: 'super_admin'
   });
   console.log('Super admin created.');
-  return superAdmin;
+  return { superAdmin, superAdminPassword };
 }
 
 async function createUserAccounts(accounts: { [key: string]: { name: string; email: string; password: string; role: string }[] }) {
@@ -612,6 +614,14 @@ function generateAccountsFile(accounts: { [key: string]: { name: string; email: 
 }
 
 async function seedDatabase() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Database seed is blocked in production. Use create-super-admin with SUPER_ADMIN_PASSWORD instead.');
+  }
+
+  if (!process.env.SEED_SUPER_ADMIN_PASSWORD) {
+    console.warn('Warning: SEED_SUPER_ADMIN_PASSWORD is not set. Default demo passwords will be used (development only).');
+  }
+
   try {
     await connectDatabase();
     console.log('Connected to database.');
@@ -628,8 +638,8 @@ async function seedDatabase() {
       librarian: []
     };
 
-    const superAdmin = await createSuperAdmin();
-    accounts.super_admin.push({ name: superAdmin.name, email: superAdmin.email, password: '12345678', role: 'super_admin' });
+    const { superAdmin, superAdminPassword } = await createSuperAdmin();
+    accounts.super_admin.push({ name: superAdmin.name, email: superAdmin.email, password: superAdminPassword, role: 'super_admin' });
 
     const { teachers, students } = await createUserAccounts(accounts);
     const { classes, subjects } = await createClassesAndSubjects(teachers);

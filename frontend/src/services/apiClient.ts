@@ -1,17 +1,29 @@
 import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import { clearAuthSession, getCurrentAuthStorage, getStoredAuthValue, isRememberedSession, persistAuthSession } from '@/features/auth/utils/authStorage';
 
-const defaultApiBaseUrl =
-  typeof window !== 'undefined'
-    ? `${window.location.protocol}//${window.location.hostname}:8081/api`
-    : 'http://127.0.0.1:8081/api';
+function resolveDefaultApiBaseUrl() {
+  if (typeof window === 'undefined') {
+    return 'http://127.0.0.1:8081/api';
+  }
+
+  const { protocol, hostname, port, origin } = window.location;
+  const isLocalFrontend = ['localhost', '127.0.0.1'].includes(hostname) && ['4173', '5173', '5174', '5175', '5176', '5177', '5178'].includes(port);
+  if (isLocalFrontend) {
+    return `${protocol}//${hostname}:8081/api`;
+  }
+
+  return `${origin}/api`;
+}
+
+const defaultApiBaseUrl = resolveDefaultApiBaseUrl();
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || defaultApiBaseUrl;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
-  withCredentials: true,
+  // JWT auth uses Authorization header; cookies are not used for sessions.
+  withCredentials: false,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -131,7 +143,14 @@ async function refreshAccessToken() {
 apiClient.interceptors.request.use(
   (config) => {
     const url = config.url ?? '';
-    if (!url.includes('/auth/login') && !url.includes('/auth/refresh')) {
+    const isPublicAuthRequest =
+      url.includes('/auth/login') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/forgot-password') ||
+      url.includes('/auth/reset-password');
+
+    if (!isPublicAuthRequest) {
       const token = getStoredAuthValue('accessToken');
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -160,7 +179,14 @@ apiClient.interceptors.response.use(
       error.message = serverMessage;
     }
 
-    if (error.response?.status === 401 && !originalRequest?._retry && !requestUrl.includes('/auth/login') && !requestUrl.includes('/auth/refresh')) {
+    const isPublicAuthRequest =
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/refresh') ||
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/forgot-password') ||
+      requestUrl.includes('/auth/reset-password');
+
+    if (error.response?.status === 401 && !originalRequest?._retry && !isPublicAuthRequest) {
       originalRequest._retry = true;
       const nextAccessToken = await refreshAccessToken();
       if (nextAccessToken) {
@@ -172,7 +198,7 @@ apiClient.interceptors.response.use(
       }
     }
 
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !isPublicAuthRequest) {
       clearAuthSession();
       window.location.href = '/login';
     }

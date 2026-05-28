@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { createError, createResponse } from '../../helpers/response';
 import { CourseService } from './courses.service';
+import { getPublicCourseById } from '../../services/publicCatalogService';
 
 const courseService = new CourseService();
 
@@ -18,6 +19,16 @@ export const coursesController = {
     try {
       const { items, meta } = await courseService.list(req.query, true);
       res.json(createResponse(items, '', meta));
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  publicGetById: async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const course = await getPublicCourseById(req.params.id, String(req.query.lang || 'en'));
+      if (!course) return res.status(404).json(createError('Course not found'));
+      res.json(createResponse(course));
     } catch (error) {
       next(error);
     }

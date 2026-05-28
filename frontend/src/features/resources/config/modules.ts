@@ -14,8 +14,10 @@ import {
   FileText,
   GraduationCap,
   Home,
+  MessageSquare,
   Layers,
   Receipt,
+  Wallet,
   ShieldCheck,
   UserCheck,
   Users
@@ -54,7 +56,7 @@ const coreRoles: EnterpriseRole[] = ['super_admin', 'admin', 'teacher', 'student
 export interface ModuleField {
   name: string;
   label: string;
-  type: 'text' | 'email' | 'password' | 'number' | 'date' | 'select' | 'textarea' | 'subjectList' | 'file';
+  type: 'text' | 'email' | 'password' | 'number' | 'date' | 'select' | 'textarea' | 'subjectList' | 'classSchedule' | 'file' | 'profileImage';
   required?: boolean;
   options?: { value: string; label: string }[];
   optionsEndpoint?: string;
@@ -155,12 +157,21 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { name: 'name', label: 'common.full_name', type: 'text', required: true },
       { name: 'email', label: 'common.email_address', type: 'email', required: true },
       { name: 'password', label: 'common.password', type: 'password', required: true, hiddenOnEdit: true },
-      { name: 'profileImage', label: 'common.profile_image', type: 'text' },
+      { name: 'phone', label: 'common.phone', type: 'text' },
+      { name: 'profileImage', label: 'common.profile_image', type: 'profileImage' },
+      { name: 'branchId', label: 'common.branch', type: 'select', required: true, optionsEndpoint: '/branches', optionLabelKey: 'name', optionValueKey: '_id' },
+      { name: 'status', label: 'common.status', type: 'select', options: [
+        { value: 'active', label: 'common.active' },
+        { value: 'inactive', label: 'common.inactive' },
+        { value: 'blocked', label: 'common.blocked' }
+      ] },
       { name: 'role', label: 'common.role', type: 'select', required: true, options: roleOptions }
     ],
     listFields: [
       { key: 'name', label: 'common.name', width: '35%' },
       { key: 'email', label: 'common.email', width: '35%' },
+      { key: 'phone', label: 'common.phone' },
+      { key: 'branchName', label: 'نمایندگی' },
       { key: 'role', label: 'common.role', width: '30%' }
     ],
     searchField: 'name',
@@ -182,8 +193,10 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { name: 'fatherName', label: 'students.father_name', type: 'text', required: true },
       { name: 'loginEmail', label: 'common.login_email', type: 'email' },
       { name: 'loginPassword', label: 'common.login_password', type: 'password', hiddenOnEdit: true },
-      { name: 'profileImage', label: 'common.profile_image', type: 'text' },
-      { name: 'familyPhone', label: 'students.guardian_phone', type: 'text', required: true },
+      { name: 'profileImage', label: 'common.profile_image', type: 'profileImage' },
+      { name: 'phone', label: 'students.phone', type: 'text' },
+      { name: 'familyPhone', label: 'students.guardian_phone', type: 'text' },
+      { name: 'whatsapp', label: 'common.whatsapp', type: 'text' },
       { name: 'gender', label: 'students.gender', type: 'select', required: true, options: [
         { value: 'male', label: 'students.gender_male' },
         { value: 'female', label: 'students.gender_female' },
@@ -194,20 +207,31 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { name: 'teacherId', label: 'students.teacher', type: 'select', required: true, optionsEndpoint: '/teachers', optionLabelKey: 'name', optionValueKey: '_id' },
       { name: 'feeAmount', label: 'students.fee_amount', type: 'number', required: true },
       { name: 'paidAmount', label: 'students.paid_amount', type: 'number' },
-      { name: 'registrationExpiryDate', label: 'common.date', type: 'date' },
+      { name: 'registrationStartDate', label: 'common.start_date', type: 'date' },
+      { name: 'registrationEndDate', label: 'common.end_date', type: 'date' },
       { name: 'status', label: 'common.status', type: 'select', options: [
         { value: 'active', label: 'common.active' },
         { value: 'inactive', label: 'Inactive' },
         { value: 'suspended', label: 'Suspended' },
         { value: 'graduated', label: 'Graduated' }
+      ] },
+      { name: 'accountStatus', label: 'common.account_status', type: 'select', options: [
+        { value: 'active', label: 'common.active' },
+        { value: 'warning', label: 'common.warning' },
+        { value: 'expired', label: 'common.expired' },
+        { value: 'blocked', label: 'common.blocked' }
       ] }
     ],
     listFields: [
-      { key: 'firstName', label: 'students.first_name' },
-      { key: 'lastName', label: 'students.last_name' },
-      { key: 'gender', label: 'students.gender' },
-      { key: 'className', label: 'students.class_name' },
-      { key: 'teacherName', label: 'students.teacher_name' }
+      { key: 'studentNumber', label: 'شماره شاگرد' },
+      { key: 'fullName', label: 'common.full_name' },
+      { key: 'className', label: 'صنف' },
+      { key: 'subjectName', label: 'مضمون' },
+      { key: 'teacherName', label: 'استاد' },
+      { key: 'guardianPhone', label: 'تلفن سرپرست' },
+      { key: 'studentPhone', label: 'students.phone' },
+      { key: 'branchName', label: 'نمایندگی' },
+      { key: 'enrollmentStatus', label: 'common.status' }
     ],
     searchField: 'firstName',
     permissions: {
@@ -226,7 +250,7 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { name: 'name', label: 'common.full_name', type: 'text', required: true },
       { name: 'email', label: 'common.email', type: 'email', required: true },
       { name: 'password', label: 'common.password', type: 'password', required: true, hiddenOnEdit: true },
-      { name: 'profileImage', label: 'common.profile_image', type: 'text' },
+      { name: 'profileImage', label: 'common.profile_image', type: 'profileImage' },
       { name: 'phone', label: 'students.phone', type: 'text', required: true },
       { name: 'whatsapp', label: 'common.whatsapp', type: 'text' },
       { name: 'address', label: 'common.address', type: 'textarea' },
@@ -252,6 +276,9 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { key: 'name', label: 'common.name' },
       { key: 'email', label: 'common.email' },
       { key: 'phone', label: 'students.phone' },
+      { key: 'assignedClassNames', label: 'صنف‌ها' },
+      { key: 'assignedSubjectNames', label: 'مضمون‌ها' },
+      { key: 'branchName', label: 'نمایندگی' },
       { key: 'gender', label: 'students.gender' }
     ],
     searchField: 'name',
@@ -269,6 +296,18 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     endpoint: '/classes',
     fields: [
       { name: 'className', label: 'classes.class_name', type: 'text', required: true },
+      { name: 'title', label: 'common.title', type: 'text' },
+      { name: 'description', label: 'common.description', type: 'textarea' },
+      { name: 'category', label: 'common.category', type: 'text' },
+      { name: 'imageUrl', label: 'common.image', type: 'file' },
+      { name: 'registrationOpen', label: 'common.registration_open', type: 'select', options: [
+        { value: 'true', label: 'common.open' },
+        { value: 'false', label: 'common.closed' }
+      ] },
+      { name: 'active', label: 'common.active', type: 'select', options: [
+        { value: 'true', label: 'common.active' },
+        { value: 'false', label: 'common.inactive' }
+      ] },
       { name: 'genderRestriction', label: 'classes.gender_restriction', type: 'select', required: true, options: [
         { value: 'coed', label: 'classes.gender_coed' },
         { value: 'male', label: 'students.gender_male' },
@@ -277,7 +316,11 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { name: 'feeAmount', label: 'students.fee_amount', type: 'number', required: true },
       { name: 'subjects', label: 'classes.subjects', type: 'subjectList', required: true, placeholder: 'classes.subject_names' },
       { name: 'assignedTeachers', label: 'classes.assigned_teachers', type: 'select', multiple: true, required: true, optionsEndpoint: '/teachers', optionLabelKey: 'name', optionValueKey: '_id', placeholder: 'classes.choose_teacher' },
-      { name: 'capacity', label: 'classes.capacity', type: 'number' }
+      { name: 'room', label: 'common.room', type: 'text' },
+      { name: 'capacity', label: 'classes.capacity', type: 'number' },
+      { name: 'startDate', label: 'common.start_date', type: 'date' },
+      { name: 'endDate', label: 'common.end_date', type: 'date' },
+      { name: 'weeklySchedule', label: 'common.schedule', type: 'classSchedule' }
     ],
     listFields: [
       { key: 'className', label: 'classes.class_name' },
@@ -302,7 +345,7 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     description: 'common.timetable_description',
     fields: [
       { name: 'classId', label: 'students.class', type: 'select', required: true, optionsEndpoint: '/classes', optionLabelKey: 'className', optionValueKey: '_id' },
-      { name: 'subjectId', label: 'common.subject', type: 'select', optionsEndpoint: '/subjects', optionLabelKey: 'title', optionValueKey: '_id' },
+      { name: 'subjectId', label: 'common.subject', type: 'select', required: true, optionsEndpoint: '/subjects', optionLabelKey: 'title', optionValueKey: '_id' },
       { name: 'teacherId', label: 'common.teacher', type: 'select', required: true, optionsEndpoint: '/teachers', optionLabelKey: 'name', optionValueKey: '_id' },
       { name: 'dayOfWeek', label: 'common.day_of_week', type: 'select', required: true, options: [
         { value: 'saturday', label: 'common.saturday' },
@@ -336,8 +379,8 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     searchField: 'room',
     permissions: {
       view: ['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent', 'owner'],
-      create: ['super_admin', 'admin', 'branch_manager', 'teacher'],
-      edit: ['super_admin', 'admin', 'branch_manager', 'teacher'],
+      create: ['super_admin', 'admin', 'branch_manager'],
+      edit: ['super_admin', 'admin', 'branch_manager'],
       delete: ['super_admin', 'admin', 'branch_manager']
     }
   },
@@ -389,7 +432,7 @@ export const modulesConfig: Record<string, ModuleConfig> = {
         { value: 'closed', label: 'common.closed' },
         { value: 'waitlist', label: 'common.waitlist' }
       ] },
-      { name: 'imageUrl', label: 'common.image_url', type: 'text' },
+      { name: 'imageUrl', label: 'common.image_upload', type: 'file' },
       { name: 'academicCategory', label: 'common.academic_category', type: 'text' },
       { name: 'startDate', label: 'common.start_date', type: 'date' },
       { name: 'endDate', label: 'common.end_date', type: 'date' },
@@ -437,7 +480,7 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     entity: 'common.attendance_record',
     endpoint: '/attendance',
     fields: [
-      { name: 'studentId', label: 'results.student', type: 'select', required: true, optionsEndpoint: '/students', optionLabelKey: 'firstName', optionValueKey: '_id' },
+      { name: 'studentId', label: 'results.student', type: 'select', required: true, optionsEndpoint: '/students', optionLabelKey: 'studentDisplay.fullName', optionValueKey: '_id' },
       { name: 'classId', label: 'students.class', type: 'select', required: true, optionsEndpoint: '/classes', optionLabelKey: 'className', optionValueKey: '_id' },
       { name: 'attendanceDate', label: 'common.date', type: 'date', required: true },
       { name: 'session', label: 'attendance.session', type: 'select', required: true, options: [
@@ -506,7 +549,7 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     entity: 'common.result',
     endpoint: '/results',
     fields: [
-      { name: 'student', label: 'results.student', type: 'select', required: true, optionsEndpoint: '/students', optionLabelKey: 'firstName', optionValueKey: '_id' },
+      { name: 'student', label: 'results.student', type: 'select', required: true, optionsEndpoint: '/students', optionLabelKey: 'studentDisplay.fullName', optionValueKey: '_id' },
       { name: 'exam', label: 'results.exam', type: 'select', required: true, optionsEndpoint: '/exams', optionLabelKey: 'title', optionValueKey: '_id' },
       { name: 'score', label: 'results.score', type: 'number', required: true },
       { name: 'gradedBy', label: 'results.graded_by', type: 'select', optionsEndpoint: '/teachers', optionLabelKey: 'name', optionValueKey: '_id' }
@@ -536,7 +579,17 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     entity: 'common.payment',
     endpoint: '/payments',
     fields: [
-      { name: 'studentId', label: 'results.student', type: 'select', required: true, optionsEndpoint: '/students', optionLabelKey: 'firstName', optionValueKey: '_id' },
+      { name: 'paymentFor', label: 'نوع پرداخت', type: 'select', required: true, options: [
+        { value: 'student_fee', label: 'فیس شاگرد' },
+        { value: 'teacher_salary', label: 'معاش استاد' },
+        { value: 'manager_salary', label: 'معاش مدیر' }
+      ] },
+      { name: 'studentId', label: 'results.student', type: 'select', optionsEndpoint: '/students', optionLabelKey: 'studentDisplay.fullName', optionValueKey: '_id' },
+      { name: 'payeeUserId', label: 'کارمند', type: 'select', optionsEndpoint: '/payments/payees', optionLabelKey: 'label', optionValueKey: 'value' },
+      { name: 'payeeRole', label: 'رول گیرنده معاش', type: 'select', options: [
+        { value: 'teacher', label: 'استاد' },
+        { value: 'manager', label: 'مدیر' }
+      ] },
       { name: 'amount', label: 'finance.amount', type: 'number', required: true },
       { name: 'method', label: 'payments.method', type: 'select', required: true, options: [
         { value: 'cash', label: 'payments.method_cash' },
@@ -548,7 +601,19 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { name: 'notes', label: 'finance.notes', type: 'textarea' }
     ],
     listFields: [
+      { key: 'paymentFor', label: 'نوع پرداخت' },
+      { key: 'studentRollNo', label: 'شماره شاگرد' },
       { key: 'studentName', label: 'results.student' },
+      { key: 'payeeName', label: 'کارمند' },
+      { key: 'payeeRole', label: 'نقش کارمند' },
+      { key: 'grossAmount', label: 'معاش ناخالص' },
+      { key: 'taxAmount', label: 'مالیه دولت' },
+      { key: 'netAmount', label: 'پرداخت خالص' },
+      { key: 'remainingSalaryBalance', label: 'باقی‌مانده معاش' },
+      { key: 'className', label: 'صنف' },
+      { key: 'subjectName', label: 'مضمون' },
+      { key: 'teacherName', label: 'استاد' },
+      { key: 'guardianPhone', label: 'تلفن سرپرست' },
       { key: 'invoiceNumber', label: 'payments.reference' },
       { key: 'amount', label: 'finance.amount' },
       { key: 'method', label: 'payments.method' },
@@ -656,6 +721,37 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     },
     disableEdit: true,
     disableDelete: true
+  },
+  books: {
+    path: '/books',
+    title: 'common.books',
+    entity: 'common.book',
+    endpoint: '/books',
+    description: 'common.books_description',
+    fields: [
+      { name: 'title', label: 'common.title', type: 'text', required: true },
+      { name: 'author', label: 'common.author', type: 'text' },
+      { name: 'isbn', label: 'common.isbn', type: 'text', required: true },
+      { name: 'category', label: 'common.category', type: 'text' },
+      { name: 'stockQuantity', label: 'common.stock_quantity', type: 'number', required: true },
+      { name: 'price', label: 'common.price', type: 'number', required: true },
+      { name: 'description', label: 'common.description', type: 'textarea' }
+    ],
+    listFields: [
+      { key: 'title', label: 'common.title' },
+      { key: 'author', label: 'common.author' },
+      { key: 'isbn', label: 'common.isbn' },
+      { key: 'category', label: 'common.category' },
+      { key: 'stockQuantity', label: 'common.stock_quantity' },
+      { key: 'price', label: 'common.price' }
+    ],
+    searchField: 'title',
+    permissions: {
+      view: coreRoles,
+      create: ['super_admin', 'admin', 'branch_manager'],
+      edit: ['super_admin', 'admin', 'branch_manager'],
+      delete: ['super_admin']
+    }
   },
   notifications: {
     path: '/notifications',
@@ -778,7 +874,21 @@ export const modulesConfig: Record<string, ModuleConfig> = {
       { key: 'createdAt', label: 'audit.created_at' }
     ],
     permissions: {
-      view: ['super_admin', 'owner']
+      view: ['super_admin', 'admin', 'owner', 'branch_manager']
+    },
+    disableEdit: true,
+    disableDelete: true
+  },
+  messages: {
+    path: '/messages',
+    title: 'messages.title',
+    entity: 'messages.title',
+    endpoint: '/messages',
+    fields: [],
+    listFields: [],
+    permissions: {
+      view: ['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent', 'owner'],
+      create: ['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent']
     },
     disableEdit: true,
     disableDelete: true
@@ -794,6 +904,38 @@ export const modulesConfig: Record<string, ModuleConfig> = {
     ],
     permissions: {
       view: ['super_admin', 'owner']
+    },
+    disableEdit: true,
+    disableDelete: true
+  },
+  payroll: {
+    path: '/payroll',
+    title: 'common.payroll_tax',
+    entity: 'common.payroll_tax',
+    endpoint: '/payroll',
+    fields: [],
+    listFields: [],
+    permissions: {
+      view: ['super_admin', 'admin', 'branch_manager', 'owner', 'teacher'],
+      create: ['super_admin', 'admin', 'branch_manager', 'owner'],
+      edit: ['super_admin', 'admin', 'branch_manager', 'owner'],
+      delete: []
+    },
+    disableEdit: true,
+    disableDelete: true
+  },
+  academyFinancialReport: {
+    path: '/academy-financial-report',
+    title: 'common.academy_financial_report',
+    entity: 'common.academy_financial_report',
+    endpoint: '/academy-financial-report',
+    fields: [],
+    listFields: [],
+    permissions: {
+      view: ['super_admin', 'admin', 'branch_manager', 'owner'],
+      create: [],
+      edit: [],
+      delete: []
     },
     disableEdit: true,
     disableDelete: true
@@ -814,9 +956,12 @@ export interface AccessProfile {
   revokedPermissionKeys?: string[];
 }
 
+const disabledSystemPaths = new Set(['/academic-standards', '/enterprise', '/ai-assistant']);
+
 const modulePermissionPrefixMap: Record<string, string> = {
   dashboard: 'DASHBOARD',
   'academic-standards': 'REPORT',
+  enterprise: 'REPORT',
   users: 'USER',
   students: 'STUDENT',
   teachers: 'TEACHER',
@@ -829,14 +974,17 @@ const modulePermissionPrefixMap: Record<string, string> = {
   exams: 'EXAM',
   results: 'RESULT',
   payments: 'PAYMENT',
-  finance: 'PAYMENT',
+  finance: 'FINANCE',
   expenses: 'EXPENSE',
+  payroll: 'PAYROLL',
+  'academy-financial-report': 'REPORT',
   families: 'FAMILY_LINK',
   books: 'RESOURCE',
   notifications: 'NOTIFICATION',
   reports: 'REPORT',
   audit: 'AUDIT',
   roles: 'ROLE',
+  messages: 'MESSAGE',
   permissions: 'PERMISSION',
   branches: 'BRANCH',
   'ai-assistant': 'AI_ASSISTANT'
@@ -847,6 +995,49 @@ const enterpriseActionMap: Record<string, string> = {
   create: 'CREATE',
   update: 'UPDATE',
   delete: 'DELETE'
+};
+
+const moduleActionPermissionOverrides: Record<string, Partial<Record<string, string>>> = {
+  books: {
+    delete: 'RESOURCE_UPDATE'
+  },
+  finance: {
+    create: 'FINANCE_CREATE',
+    update: 'FINANCE_AUDIT',
+    delete: 'FINANCE_AUDIT'
+  },
+  reports: {
+    create: 'REPORT_GENERATE',
+    update: 'REPORT_GENERATE',
+    delete: 'REPORT_GENERATE'
+  },
+  roles: {
+    create: 'ROLE_MANAGE',
+    update: 'ROLE_MANAGE',
+    delete: 'ROLE_MANAGE'
+  },
+  permissions: {
+    create: 'PERMISSION_MANAGE',
+    update: 'PERMISSION_MANAGE',
+    delete: 'PERMISSION_MANAGE'
+  },
+  audit: {
+    create: 'AUDIT_VIEW',
+    update: 'AUDIT_VIEW',
+    delete: 'AUDIT_VIEW'
+  },
+  'ai-assistant': {
+    read: 'AI_ASSISTANT_USE'
+  },
+  'academic-standards': {
+    read: 'REPORT_VIEW'
+  },
+  enterprise: {
+    read: 'REPORT_VIEW',
+    create: 'AUDIT_VIEW',
+    update: 'CLASS_UPDATE',
+    delete: 'AUDIT_VIEW'
+  }
 };
 
 const legacyModuleAliases: Record<string, string[]> = {
@@ -862,6 +1053,8 @@ const legacyModuleAliases: Record<string, string[]> = {
   payments: ['payments', 'payment', 'finance'],
   finance: ['finance', 'payment', 'payments'],
   expenses: ['expenses', 'expense'],
+  payroll: ['payroll', 'salary', 'tax'],
+  'academy-financial-report': ['academy_financial_report', 'financial_report', 'reports'],
   families: ['families', 'family', 'family_link'],
   books: ['books', 'resource', 'resources'],
   notifications: ['notifications', 'notification'],
@@ -870,6 +1063,7 @@ const legacyModuleAliases: Record<string, string[]> = {
   permissions: ['permissions', 'permission'],
   branches: ['branches', 'branch'],
   'academic-standards': ['academic_standards', 'reports', 'report'],
+  enterprise: ['enterprise', 'dashboard', 'audit', 'reports'],
   'ai-assistant': ['ai_assistant', 'ai-assistant']
 };
 
@@ -883,13 +1077,26 @@ pathModuleMap['/dashboard/super-admin'] = 'dashboard';
 pathModuleMap['/dashboard/super-admin/master'] = 'dashboard';
 pathModuleMap['/users'] = 'users';
 pathModuleMap['/academic-standards'] = 'academic-standards';
+pathModuleMap['/enterprise'] = 'enterprise';
 pathModuleMap['/ai-assistant'] = 'ai-assistant';
+pathModuleMap['/settings'] = 'dashboard';
+pathModuleMap['/profile'] = 'dashboard';
+pathModuleMap['/messages'] = 'messages';
+pathModuleMap['/payroll'] = 'payroll';
+pathModuleMap['/academy-financial-report'] = 'academy-financial-report';
 
 function getModuleFromPath(pathname: string) {
   return pathModuleMap[pathname] ?? pathname.replace(/^\//, '').split('/')[0];
 }
 
 function hasEnterprisePermission(user: AccessProfile | null | undefined, moduleKey: string, action: string) {
+  const overrideKey = moduleActionPermissionOverrides[moduleKey]?.[action];
+  if (overrideKey) {
+    const grantedOverride = new Set(user?.permissionKeys ?? []);
+    const revokedOverride = new Set(user?.revokedPermissionKeys ?? []);
+    return grantedOverride.has(overrideKey) && !revokedOverride.has(overrideKey);
+  }
+
   const prefix = modulePermissionPrefixMap[moduleKey];
   const suffix = enterpriseActionMap[action];
   if (!prefix || !suffix) return false;
@@ -920,16 +1127,28 @@ export function userHasModuleAction(user: AccessProfile | null | undefined, modu
   return legacyActionAliases.some((legacyAction) => legacyActions.includes(legacyAction)) || hasEnterprisePermission(user, moduleKey, action);
 }
 
+export function userCanUsePathAction(user: AccessProfile | null | undefined, pathname: string, action: string) {
+  if (!user) return false;
+  const moduleKey = getModuleFromPath(pathname);
+  return userHasModuleAction(user, moduleKey, action);
+}
+
 export function userCanOpenPath(user: AccessProfile | null | undefined, pathname: string) {
   if (!user) return false;
   const moduleKey = getModuleFromPath(pathname);
-  return userHasModuleAction(user, moduleKey, 'read');
+  return (
+    userHasModuleAction(user, moduleKey, 'read') ||
+    userHasModuleAction(user, moduleKey, 'create') ||
+    userHasModuleAction(user, moduleKey, 'update') ||
+    userHasModuleAction(user, moduleKey, 'delete')
+  );
 }
 
 const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
   super_admin: [
     { path: '/dashboard', label: 'common.dashboard', icon: Home, roles: coreRoles },
     { path: '/academic-standards', label: 'common.academic_standards', icon: Award, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
+    { path: '/enterprise', label: 'common.enterprise_erp', icon: ShieldCheck, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
     { path: '/branches', label: 'common.branches', icon: Building2, roles: coreRoles },
     { path: '/users', label: 'common.users', icon: Users, roles: coreRoles },
     { path: '/students', label: 'common.students', icon: GraduationCap, roles: coreRoles },
@@ -942,9 +1161,13 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
     { path: '/exams', label: 'common.exams', icon: CalendarCheck, roles: coreRoles },
     { path: '/results', label: 'common.results', icon: FileText, roles: coreRoles },
     { path: '/payments', label: 'common.payments', icon: Receipt, roles: coreRoles },
-    { path: '/finance', label: 'common.finance', icon: DollarSign, roles: coreRoles },
-    { path: '/expenses', label: 'common.expenses', icon: CreditCard, roles: coreRoles },
+    { path: '/finance', label: 'common.finance', icon: DollarSign, roles: ['super_admin', 'admin', 'owner', 'branch_manager'] },
+    { path: '/expenses', label: 'common.expenses', icon: CreditCard, roles: ['super_admin', 'admin', 'owner', 'branch_manager'] },
+    { path: '/payroll', label: 'common.payroll_tax', icon: Wallet, roles: ['super_admin', 'admin', 'owner', 'branch_manager', 'teacher'] },
+    { path: '/academy-financial-report', label: 'common.academy_financial_report', icon: FileText, roles: ['super_admin', 'admin', 'owner', 'branch_manager'] },
     { path: '/reports', label: 'common.reports', icon: Activity, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
+    { path: '/messages', label: 'messages.title', icon: MessageSquare, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles },
     { path: '/ai-assistant', label: 'common.ai_assistant', icon: BrainCircuit, roles: ['super_admin', 'admin', 'teacher', 'owner', 'branch_manager', 'system_automation'] },
@@ -954,6 +1177,7 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
   admin: [
     { path: '/dashboard', label: 'common.dashboard', icon: Home, roles: coreRoles },
     { path: '/academic-standards', label: 'common.academic_standards', icon: Award, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
+    { path: '/enterprise', label: 'common.enterprise_erp', icon: ShieldCheck, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
     { path: '/branches', label: 'common.branches', icon: Building2, roles: coreRoles },
     { path: '/students', label: 'common.students', icon: GraduationCap, roles: coreRoles },
     { path: '/teachers', label: 'common.teachers', icon: UserCheck, roles: coreRoles },
@@ -965,9 +1189,13 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
     { path: '/exams', label: 'common.exams', icon: CalendarCheck, roles: coreRoles },
     { path: '/results', label: 'common.results', icon: FileText, roles: coreRoles },
     { path: '/payments', label: 'common.payments', icon: Receipt, roles: coreRoles },
-    { path: '/finance', label: 'common.finance', icon: DollarSign, roles: coreRoles },
-    { path: '/expenses', label: 'common.expenses', icon: CreditCard, roles: coreRoles },
+    { path: '/finance', label: 'common.finance', icon: DollarSign, roles: ['super_admin', 'admin', 'owner', 'branch_manager'] },
+    { path: '/expenses', label: 'common.expenses', icon: CreditCard, roles: ['super_admin', 'admin', 'owner', 'branch_manager'] },
+    { path: '/payroll', label: 'common.payroll_tax', icon: Wallet, roles: ['super_admin', 'admin', 'owner', 'branch_manager', 'teacher'] },
+    { path: '/academy-financial-report', label: 'common.academy_financial_report', icon: FileText, roles: ['super_admin', 'admin', 'owner', 'branch_manager'] },
     { path: '/reports', label: 'common.reports', icon: Activity, roles: coreRoles },
+    { path: '/messages', label: 'messages.title', icon: MessageSquare, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles },
     { path: '/ai-assistant', label: 'common.ai_assistant', icon: BrainCircuit, roles: ['super_admin', 'admin', 'teacher', 'branch_manager'] }
@@ -982,6 +1210,8 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
     { path: '/attendance', label: 'common.attendance', icon: ClipboardList, roles: coreRoles },
     { path: '/exams', label: 'common.exams', icon: CalendarCheck, roles: coreRoles },
     { path: '/results', label: 'common.results', icon: FileText, roles: coreRoles },
+    { path: '/messages', label: 'messages.title', icon: MessageSquare, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles },
     { path: '/ai-assistant', label: 'common.ai_assistant', icon: BrainCircuit, roles: ['teacher'] }
@@ -995,6 +1225,9 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
     { path: '/attendance', label: 'common.attendance', icon: ClipboardList, roles: coreRoles },
     { path: '/results', label: 'common.results', icon: FileText, roles: coreRoles },
     { path: '/payments', label: 'common.payments', icon: Receipt, roles: coreRoles },
+    { path: '/payroll', label: 'common.payroll_tax', icon: Wallet, roles: ['teacher'] },
+    { path: '/messages', label: 'messages.title', icon: MessageSquare, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles }
   ],
@@ -1007,26 +1240,34 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
     { path: '/attendance', label: 'common.attendance', icon: ClipboardList, roles: coreRoles },
     { path: '/results', label: 'common.results', icon: FileText, roles: coreRoles },
     { path: '/payments', label: 'common.payments', icon: Receipt, roles: coreRoles },
+    { path: '/messages', label: 'messages.title', icon: MessageSquare, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles }
   ],
   owner: [
     { path: '/dashboard', label: 'common.dashboard', icon: Home, roles: coreRoles },
     { path: '/academic-standards', label: 'common.academic_standards', icon: Award, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
+    { path: '/enterprise', label: 'common.enterprise_erp', icon: ShieldCheck, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
     { path: '/branches', label: 'common.branches', icon: Building2, roles: coreRoles },
     { path: '/finance', label: 'common.finance', icon: DollarSign, roles: coreRoles },
     { path: '/expenses', label: 'common.expenses', icon: CreditCard, roles: coreRoles },
+    { path: '/payroll', label: 'common.payroll_tax', icon: Wallet, roles: ['owner'] },
+    { path: '/academy-financial-report', label: 'common.academy_financial_report', icon: FileText, roles: ['owner'] },
     { path: '/reports', label: 'common.reports', icon: Activity, roles: coreRoles },
+    { path: '/messages', label: 'messages.title', icon: MessageSquare, roles: coreRoles },
     { path: '/audit', label: 'common.audit_logs', icon: ShieldCheck, roles: coreRoles },
     { path: '/roles', label: 'common.roles', icon: ShieldCheck, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/courses', label: 'common.courses', icon: BookOpen, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles },
     { path: '/ai-assistant', label: 'common.ai_assistant', icon: BrainCircuit, roles: ['owner'] }
   ],
   branch_manager: [
     { path: '/dashboard', label: 'common.dashboard', icon: Home, roles: coreRoles },
     { path: '/academic-standards', label: 'common.academic_standards', icon: Award, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
+    { path: '/enterprise', label: 'common.enterprise_erp', icon: ShieldCheck, roles: ['super_admin', 'admin', 'branch_manager', 'owner'] },
     { path: '/branches', label: 'common.branches', icon: Building2, roles: coreRoles },
     { path: '/students', label: 'common.students', icon: GraduationCap, roles: coreRoles },
     { path: '/teachers', label: 'common.teachers', icon: UserCheck, roles: coreRoles },
@@ -1036,7 +1277,11 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
     { path: '/subjects', label: 'common.subjects', icon: BookOpen, roles: coreRoles },
     { path: '/attendance', label: 'common.attendance', icon: ClipboardList, roles: coreRoles },
     { path: '/payments', label: 'common.payments', icon: Receipt, roles: coreRoles },
+    { path: '/payroll', label: 'common.payroll_tax', icon: Wallet, roles: ['branch_manager'] },
+    { path: '/academy-financial-report', label: 'common.academy_financial_report', icon: FileText, roles: ['branch_manager'] },
     { path: '/reports', label: 'common.reports', icon: Activity, roles: coreRoles },
+    { path: '/messages', label: 'messages.title', icon: MessageSquare, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles },
     { path: '/ai-assistant', label: 'common.ai_assistant', icon: BrainCircuit, roles: ['branch_manager'] }
@@ -1046,6 +1291,7 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
     { path: '/reports', label: 'common.reports', icon: Activity, roles: coreRoles },
     { path: '/notifications', label: 'common.notifications', icon: Bell, roles: coreRoles },
     { path: '/courses', label: 'common.courses', icon: BookOpen, roles: coreRoles },
+    { path: '/books', label: 'common.books', icon: BookOpen, roles: coreRoles },
     { path: '/curriculum', label: 'common.curriculum', icon: BookOpen, roles: coreRoles },
     { path: '/ai-assistant', label: 'common.ai_assistant', icon: BrainCircuit, roles: ['system_automation'] }
   ]
@@ -1054,21 +1300,23 @@ const menuConfig: Record<EnterpriseRole, MenuItem[]> = {
 export function getMenuForRole(role: Role | null) {
   const normalizedRole = normalizeRole(role);
   if (!normalizedRole) return [];
-  return menuConfig[normalizedRole] ?? [];
+  return (menuConfig[normalizedRole] ?? []).filter((item) => !disabledSystemPaths.has(item.path));
 }
 
 export function getMenuForUser(user: AccessProfile | null | undefined) {
   const normalizedRole = normalizeRole(user?.role);
-  const roleMenu = normalizedRole ? menuConfig[normalizedRole] ?? [] : [];
+  const roleMenu = normalizedRole ? (menuConfig[normalizedRole] ?? []).filter((item) => !disabledSystemPaths.has(item.path)) : [];
+  if (normalizedRole === 'super_admin') {
+    return roleMenu;
+  }
   const allItems = Object.values(menuConfig).flat();
   const uniqueItems = new Map<string, MenuItem>();
-  const strictPermissions = hasExplicitAccessProfile(user);
 
   for (const item of [...roleMenu, ...allItems]) {
+    if (disabledSystemPaths.has(item.path)) continue;
     if (uniqueItems.has(item.path)) continue;
-    const roleAllowed = Boolean(normalizedRole && item.roles.includes(normalizedRole));
     const permissionAllowed = userCanOpenPath(user, item.path);
-    if ((strictPermissions && permissionAllowed) || (!strictPermissions && (roleAllowed || permissionAllowed))) {
+    if (permissionAllowed) {
       uniqueItems.set(item.path, item);
     }
   }

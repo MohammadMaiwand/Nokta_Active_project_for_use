@@ -62,12 +62,19 @@ router.get('/summary', async (req, res, next) => {
     const expenseFilter: Record<string, any> = { isDeleted: false, category: { $ne: 'income' }, ...branchFilter };
     const resultFilter: Record<string, any> = { isDeleted: false };
 
+    const bookFilter: Record<string, any> = { isDeleted: false, ...branchFilter };
+
     if (isTeacher && userId) {
       studentFilter.teacherId = userId;
       teacherFilter._id = userId;
       classFilter.assignedTeachers = userId;
       subjectFilter.teacher = userId;
       resultFilter.gradedBy = userId;
+      notificationFilter.recipientRoles = { $in: ['teacher', 'all'] };
+      const teacherProfile = await User.findById(userId).select('branchId').lean<Record<string, any>>();
+      if (teacherProfile?.branchId) {
+        bookFilter.branchId = teacherProfile.branchId;
+      }
     }
 
     if (isStudent && userId) {
@@ -131,15 +138,18 @@ router.get('/summary', async (req, res, next) => {
       ClassModel.countDocuments(classFilter),
       Subject.countDocuments(subjectFilter),
       isBranchScoped && branchObjectId ? Branch.countDocuments({ _id: branchObjectId, isDeleted: false }) : Branch.countDocuments({ isDeleted: false }),
-      Book.countDocuments({ isDeleted: false }),
+      isTeacher ? Promise.resolve(0) : Book.countDocuments(bookFilter),
       Notification.countDocuments(notificationFilter),
       isTeacher || isStudent || isFamily ? 1 : User.countDocuments({ isDeleted: false, ...branchFilter }),
       Family.countDocuments({ isDeleted: false }),
       canViewFinance ? Payment.aggregate([{ $match: paymentFilter }, { $group: { _id: null, total: { $sum: '$amount' } } }]) : Promise.resolve([]),
       canViewFinance ? FinanceEntry.aggregate([{ $match: financeEntryFilter }, { $group: { _id: null, total: { $sum: '$amount' } } }]) : Promise.resolve([]),
       canViewFinance ? Expense.aggregate([{ $match: expenseFilter }, { $group: { _id: null, total: { $sum: '$amount' } } }]) : Promise.resolve([]),
-      Student.aggregate([{ $match: studentFilter }, { $group: { _id: null, total: { $sum: '$remainingBalance' } } }]),
-      AuditLog.countDocuments({ isDeleted: false }),
+      Student.aggregate([
+        { $match: studentFilter },
+        { $group: { _id: null, total: { $sum: '$remainingBalance' }, totalFees: { $sum: '$feeAmount' } } }
+      ]),
+      isTeacher || isStudent || isFamily ? Promise.resolve(0) : AuditLog.countDocuments({ isDeleted: false, ...branchFilter }),
       Student.aggregate([
         { $match: { ...studentFilter, createdAt: { $gte: startDate } } },
         { $group: { _id: { year: { $year: '$createdAt' }, month: { $month: '$createdAt' } }, total: { $sum: 1 } } },
@@ -205,6 +215,7 @@ router.get('/summary', async (req, res, next) => {
       incomeTotal: (paymentTotals[0]?.total ?? 0) + (manualIncomeTotals[0]?.total ?? 0),
       expenseTotal: expenseTotals[0]?.total ?? 0,
       outstandingBalance: studentBalance[0]?.total ?? 0,
+      totalStudentFees: studentBalance[0]?.totalFees ?? 0,
       totalAuditLogs,
       enrollmentTrend,
       monthlyFinances,

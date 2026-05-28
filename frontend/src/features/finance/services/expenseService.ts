@@ -18,5 +18,6 @@ export interface ExpenseRecord {
 
 export const expenseService = {
   summary: () => api.get('/expenses/summary').then((res) => res.data.data as ExpenseSummary),
-  list: () => api.get('/expenses', { params: { limit: 100 } }).then((res) => res.data.data as ExpenseRecord[])
+  list: () => api.get('/expenses', { params: { limit: 100 } }).then((res) => res.data.data as ExpenseRecord[]),
+  create: (payload: Omit<ExpenseRecord, '_id'>) => api.post('/expenses', payload).then((res) => res.data.data as ExpenseRecord)
 };

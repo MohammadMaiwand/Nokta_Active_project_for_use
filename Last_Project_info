@@ -1,0 +1,437 @@
+# Last_Project_info - گزارش کامل پروژه Nokta Academy Management System
+
+تاریخ بررسی: 2026-05-27
+مسیر پروژه: `F:\Bcak_End_update_file-main\Nokta_V7 - Copy`
+نام سیستم: Nokta Academy Management System
+نوع پروژه: سیستم مدیریت کامل اکادمی/مکتب با Backend، Frontend، نسخه Mobile Frontend، دیتابیس MongoDB، PWA و ماژول‌های مالی/تعلیمی/اداری.
+
+## 1. خلاصه 0 تا 100 درصد پروژه
+
+1. پروژه یک سیستم Full Stack است، نه فقط یک صفحه یا CRUD ساده.
+2. Backend با Node.js، Express، TypeScript و MongoDB/Mongoose ساخته شده است.
+3. Frontend اصلی با React 18، Vite، TypeScript و Tailwind CSS ساخته شده است.
+4. یک نسخه جداگانه Mobile Frontend در مسیر `Nokta_App/frontend_mobile` وجود دارد.
+5. پروژه دارای سیستم Login، JWT Access Token، Refresh Token، Logout، Logout All، Forgot Password، Reset Password، Email/Phone Verification و Profile است.
+6. پروژه دارای نقش‌ها و سطح دسترسی است: `super_admin`, `admin`, `teacher`, `student`, `parent`, `owner`, `branch_manager`, `system_automation`, و نقش‌های Legacy مثل `family_student`, `accountant`, `librarian`, `user`.
+7. پروژه دارای ماژول‌های آموزشی است: Students، Teachers، Classes، Subjects، Courses، Curriculum، Timetable، Attendance، Exams، Results.
+8. پروژه دارای ماژول‌های مالی است: Payments، Fees، Finance، Expenses، Salaries، Salary Transactions.
+9. پروژه دارای ماژول‌های اداری است: Users، Roles، Permissions، Branches، Audit Logs، Reports، Dashboard، Admin Reset/Rebuild.
+10. پروژه دارای ماژول‌های ارتباطی است: Messages، Student Messages، Notifications، Announcements، Public Contact.
+11. پروژه دارای ماژول کتاب و فروش است: Books و Stationery Sales.
+12. پروژه دارای بخش Enterprise است: Transcript، Online Exam، Exam Attempt، Assignment، Assignment Submission، Certificate، Backup، Security Events، Advanced Analytics.
+13. پروژه دارای PWA و Offline Cache است: Service Worker، Manifest، cache برای API GET، assets، images، scripts و styles.
+14. پروژه چندزبانه است: English LTR، Dari RTL، Pashto RTL.
+15. پروژه دارای Theme Provider و حالت Light/Dark است.
+16. پروژه دارای Upload است: profile images، notification files، enterprise assignment files و static uploads.
+17. پروژه دارای Automation Jobs است: حضور آنلاین خودکار، هشدار ختم ثبت‌نام، بلاک خودکار شاگرد، معاش ماهانه استاد، گزارش مالی ماهانه، هشدار Audit.
+18. پروژه دارای تست‌های محدود Backend است: schedule، timetable validation، http errors، teacher compensation.
+19. پروژه دارای اسکریپت‌های Seed، Clear DB، Create Super Admin، Repair Data Integrity و Validate API است.
+20. پروژه دارای اسناد زیاد است: README، PROJECT_INFORMATION، readiness reports، audit reports، monograph، diagrams و work logs.
+
+## 2. فیصدی تخمینی تکمیل پروژه
+
+فیصدی کلی پروژه از نظر ساختار و فیچرهای پیاده‌شده: 82 از 100 درصد.
+
+دلیل این امتیاز:
+1. Backend اصلی تقریباً کامل و ماژولار است.
+2. دیتابیس مدل‌های زیاد و نسبتاً کامل دارد.
+3. Frontend صفحات و مسیرهای اصلی را دارد.
+4. نقش‌ها، Permission، Branch Scope و Audit وجود دارد.
+5. Offline/PWA و چندزبانه بودن اضافه شده است.
+6. بعضی فیچرها هنوز نیاز به تست کامل، مستندسازی دقیق API، hardening production و UI polish دارند.
+7. پروژه دارای لاگ‌ها و گزارش‌های زیاد است، اما باید پاک‌سازی و ساختار production-ready آن بهتر شود.
+
+## 3. تکنالوژی‌های استفاده‌شده
+
+### Backend
+
+1. Node.js
+2. TypeScript
+3. Express.js
+4. MongoDB
+5. Mongoose
+6. JWT / jsonwebtoken
+7. bcryptjs برای Hash کردن Password
+8. Joi برای Validation
+9. Helmet برای Security Headers
+10. CORS برای کنترل Origin
+11. express-rate-limit برای محدودسازی درخواست‌ها
+12. compression برای فشرده‌سازی response
+13. multer برای upload فایل
+14. morgan برای logging
+15. dayjs و jalaliday برای تاریخ
+16. moment-timezone برای timezone
+17. node-cron برای jobهای زمان‌بندی‌شده
+18. pdfkit برای PDF
+19. qrcode برای QR Code
+20. archiver برای backup zip
+21. uuid برای شناسه‌های یکتا
+
+### Frontend Web
+
+1. React 18
+2. TypeScript
+3. Vite
+4. Tailwind CSS
+5. React Router DOM
+6. Zustand برای state management
+7. TanStack React Query
+8. Axios
+9. i18next و react-i18next
+10. lucide-react برای icons
+11. framer-motion برای animation
+12. recharts برای charts
+13. react-hook-form
+14. yup و hookform resolvers
+15. jspdf و html2canvas
+16. qrcode.react
+17. vite-plugin-pwa
+
+### Frontend Mobile
+
+1. React 18
+2. TypeScript
+3. Vite
+4. Tailwind CSS
+5. Zustand
+6. React Query
+7. Axios
+8. React Router
+9. i18next
+10. Recharts
+11. vite-plugin-pwa
+
+## 4. ساختار فولدرهای اصلی پروژه
+
+1. `backend/` - API اصلی پروژه.
+2. `backend/src/models/` - مدل‌ها/Collectionهای MongoDB.
+3. `backend/src/modules/` - ماژول‌های API مثل auth، students، teachers، finance و غیره.
+4. `backend/src/services/` - منطق تجاری و سرویس‌ها.
+5. `backend/src/middlewares/` - middlewareهای امنیت، auth، permission، branch، audit و validation.
+6. `backend/src/database/` - اتصال MongoDB.
+7. `backend/src/jobs/` - کارهای اتوماتیک زمان‌بندی‌شده.
+8. `backend/src/scripts/` - seed، repair، validate و clear database.
+9. `backend/uploads/` - فایل‌های آپلودشده.
+10. `frontend/` - اپلیکیشن web اصلی.
+11. `frontend/src/app/` - App و Providerها.
+12. `frontend/src/routes/` - مسیرهای React.
+13. `frontend/src/features/` - فیچرهای frontend مثل auth، dashboard، finance، attendance.
+14. `frontend/src/components/` - کامپوننت‌های عمومی UI.
+15. `frontend/src/services/` - apiClient و offline data.
+16. `frontend/src/store/` - Zustand store.
+17. `frontend/src/locales/` - چندزبانه‌سازی.
+18. `frontend/src/styles/` - CSS، RTL/LTR، themes و layouts.
+19. `Nokta_App/frontend_mobile/` - نسخه موبایل frontend.
+20. `Monograph_Project/` - فایل‌های مونوگراف، دیاگرام‌ها، screenshots و thesis.
+21. `account/` - یادداشت‌ها و حساب‌های نمونه.
+
+## 5. Backend - نحوه کار عمومی
+
+1. فایل شروع سرور: `backend/src/server.ts`
+2. فایل ساخت Express app: `backend/src/app.ts`
+3. اتصال دیتابیس: `backend/src/database/connect.ts`
+4. مقدار پیش‌فرض port: `8081`
+5. مقدار پیش‌فرض MongoDB URI: `mongodb://localhost:27017/nokta_academy`
+6. همه APIهای اصلی زیر `/api` قرار دارند.
+7. مسیرهای سیستم مثل health جدا از `/api` ثبت شده‌اند.
+8. قبل از routeهای محافظت‌شده، authenticate اجرا می‌شود.
+9. سپس rate limit، permission، branch scope، ownership و audit middleware اجرا می‌شوند.
+10. uploads با مسیر `/uploads` به شکل static serve می‌شود.
+11. در production اگر secretهای JWT/CSRF قوی نباشند، سیستم error می‌دهد.
+
+## 6. Middlewareهای مهم Backend
+
+1. `auth.ts` - بررسی JWT و شناسایی user.
+2. `rbac.ts` - authorize کردن نقش‌ها.
+3. `permission.ts` - بررسی permissionهای route.
+4. `branch.ts` - محدودسازی داده‌ها بر اساس branch.
+5. `ownership.ts` - کنترل مالکیت recordها.
+6. `audit.ts` - ثبت audit log برای عملیات‌ها.
+7. `rateLimiter.ts` - محدودسازی درخواست‌های read/write/auth.
+8. `security.ts` - request context، sanitization و CSRF protection.
+9. `validate.ts` - Joi validation.
+10. `errorHandler.ts` - مدیریت خطاهای backend.
+11. `profileImageUpload.ts` - آپلود عکس پروفایل.
+12. `serveFrontend.ts` - serve کردن frontend build از backend در حالت لازم.
+
+## 7. Routeهای اصلی Backend
+
+1. `/api/auth` - login، register، refresh، logout، reset password، verification، profile.
+2. `/api/uploads` - upload فایل.
+3. `/api/users` - مدیریت کاربران.
+4. `/api/branches` - مدیریت نمایندگی‌ها/شعبه‌ها.
+5. `/api/students` - ثبت، ویرایش، حذف، renewal، block/unblock، dashboard شاگرد.
+6. `/api/messages` - پیام‌های داخلی و public contact.
+7. `/api/student-messages` - پیام بین شاگرد و استاد.
+8. `/api/teachers` - مدیریت استادان.
+9. `/api/classes` - صنف‌ها، صفحه public، active/upcoming classes.
+10. `/api/timetable` - تقسیم اوقات، week view، conflict، analytics، auto-generate.
+11. `/api/courses` - کورس‌ها و public catalog.
+12. `/api/curriculum` - نصاب تعلیمی.
+13. `/api/ai-assistant` - insights و generate.
+14. `/api/subjects` - مضامین.
+15. `/api/attendance` - حاضری، check-in، active sessions، policies.
+16. `/api/exams` - امتحانات.
+17. `/api/results` - نتایج و AI recommendation.
+18. `/api/payments` - پرداخت‌ها و invoice.
+19. `/api/fees` - resolve fee.
+20. `/api/finance` - خلاصه مالی، درآمد، عواید استاد.
+21. `/api/salaries` - معاش‌ها، overview و payout.
+22. `/api/expenses` - مصارف و summary.
+23. `/api/enterprise` - ERP/Enterprise features.
+24. `/api/families` - خانواده و ارتباط شاگردان.
+25. `/api/books` - کتاب‌ها، فروش، receipt و inventory.
+26. `/api/audit` - audit logs.
+27. `/api/notifications` - اعلان‌ها و public notifications.
+28. `/api/roles` - نقش‌ها.
+29. `/api/permissions` - permission template و permissions.
+30. `/api/dashboard` - dashboard summary و master summary.
+31. `/api/reports` - گزارش‌ها و analytics.
+32. `/api/language-settings` - تنظیم زبان سیستم.
+33. `/api/admin` - reset-all و rebuild-system برای super_admin.
+
+## 8. دیتابیس و جدول‌ها/Collectionها
+
+نوع دیتابیس: MongoDB
+ORM/ODM: Mongoose
+نکته مهم: در MongoDB به جای table، collection استفاده می‌شود. در این گزارش کلمه جدول به معنی collection است.
+همه مدل‌هایی که از `createBaseSchema` استفاده کرده‌اند، فیلدهای عمومی زیر را دارند:
+1. `isDeleted`
+2. `deletedAt`
+3. `deletedBy`
+4. `createdAt`
+5. `updatedAt`
+
+### جدول‌های اصلی دیتابیس
+
+1. `advertisements` - تبلیغات: branchId، title، description، imageUrl، targetUrl، startsAt، endsAt، active.
+2. `announcements` - اطلاعیه‌ها: branchId، title، message، audienceRoles، publishedBy، publishedAt، expiresAt.
+3. `attendance` - حاضری: timetableId، subjectId، userId، attendeeType، studentId، classId، teacherId، branchId، policyId، attendanceDate، checkInAt، session، status، source، notes، markedBy.
+4. `attendance_policies` - پالیسی حاضری: branchId، name، duplicateWindowMinutes، absenceSuspensionThreshold، onlineAutoMarkEnabled، salaryDeductionPerAbsence، reminderLeadDays، active.
+5. `audit_logs` - لاگ‌های audit: actor، branchId، action، target، targetType، severity، metadata، ipAddress، userAgent.
+6. `books` - کتاب‌ها: branchId، title، author، isbn، category، stockQuantity، price، available، description.
+7. `branches` - شعبه‌ها: name، code، address، city، country، phone، email، ownerId، managerId، active، timezone، delete approval fields، auditHistory.
+8. `classes` - صنف‌ها: className، classCode، title، description، category، department، level، language، currency، images، subjectId، teacherId، branchId، genderRestriction، feeAmount، assignedSubjects، assignedTeachers، studentCount، room، capacity، startDate، endDate، weeklySchedule، active.
+9. `courses` - کورس‌ها: localized title/description، slug، linkedClassId، level، currency، galleryImages، registrationOpen، duration، fee، instructor، teacher، subjects، schedule، capacity، enrolledCount، enrollmentStatus، imageUrl، category، startDate، endDate، requirements، outcomes، language، visibility، status، featured.
+10. `curricula` - نصاب تعلیمی: branchId، classId، subjectId، title، code، level، academicYear، term، weeklyHours، durationWeeks، objectives، learningOutcomes، standards، scopeSequence، assessmentPlan، resources، status، active.
+11. `enrollments` - ثبت‌نام شاگرد در صنف/مضمون: studentId، classId، subjectId، teacherId، branchId، academicYear، status، enrolledAt، registrationExpiryDate.
+12. `exams` - امتحانات: branchId، title، subject، class، teacherId، date، totalMarks، passingMarks، examType/status و معلومات مربوط امتحان.
+13. `exam_results` - نتایج امتحانات: examId، studentId، marks/score، grade، remarks و ارتباط با class/subject.
+14. `expenses` - مصارف: branchId، category، amount، description، expenseDate، paidBy/createdBy و وضعیت مالی.
+15. `finance_entries` - ورودی‌های مالی: type، category، amount، description، branchId، related payment/expense و تاریخ.
+16. `families` - خانواده‌ها: معلومات خانواده، تماس، guardian/parent relationship و branch.
+17. `family_links` - لینک خانواده و شاگرد: familyId، studentId، relation، active.
+18. `language_settings` - تنظیم زبان: language، direction، active/default settings.
+19. `learning_resources` - منابع آموزشی: title، description، file/url، class/subject، visibility.
+20. `messages` - پیام‌ها: sender، recipient، subject، message، status، replies، public contact fields.
+21. `notifications` - اعلان‌ها: title، message/description، recipientRoles، recipientIds، publishStatus، publishDate، category، priority، metadata.
+22. `owners` - پروفایل مالک: userId، branch/business information، active و ownership fields.
+23. `parents` - پروفایل والدین: userId، familyId، student links، contact info.
+24. `payments` - پرداخت‌ها: studentId، classId، subjectId، teacherId، amount، method/status، paymentDate، invoice/reference، branchId.
+25. `permissions` - permissionها: key/module/action/label/description و تنظیمات دسترسی.
+26. `qr_contacts` - تماس QR: contact info، qr data، public link.
+27. `questions` - سوالات: exam/subject related question، options، correct answer، marks.
+28. `reports` - گزارش‌ها: type، title، periodKey، data، status.
+29. `results` - نتایج عمومی: student، class، subject، marks، grade، recommendation و metadata.
+30. `roles` - نقش‌ها: slug، name، permissions، system role settings.
+31. `salaries` - معاش‌ها: employeeId، branchId، monthKey، baseAmount، deductions، netAmount، status، paidAt، approvedBy، auditHistory.
+32. `salarytransactions` یا `salary_transactions` مدل معاش معامله‌ای: teacherId، studentId، courseId، subjectId، classId، paymentId، feeAmount، percentage، earnedAmount، salaryType، paidAt، source، month، year، status.
+33. `session_tokens` - توکن‌های session: userId، sessionId، tokenHash، tokenType، deviceId، deviceName، userAgent، ipAddress، expiresAt، revokedAt، replacedBySessionId، metadata.
+34. `stationery_sales` - فروش کتاب/قرطاسیه: branchId، bookId، studentId، soldBy، receiptNumber، title، quantity، unitPrice، totalAmount، paymentStatus، paidAmount، saleDate.
+35. `students` - شاگردان: rollNo، studentId، branchId، firstName، lastName، fatherName، familyPhone، whatsapp، email/loginEmail، profileImage، gender، registration dates، accountStatus، classId، subjectId، teacherId، feeAmount، paidAmount، remainingBalance، status، familyId، parentProfileId.
+36. `student_messages` - پیام شاگرد/استاد: branchId، studentId، teacherId، subject، message، status، whatsappLink، readAt.
+37. `subjects` - مضامین: branchId، title، code، classId، classIds، feeAmount، teacher، examCount، activeStatus، description.
+38. `teachers` - پروفایل استاد: userId، branchId، teacherCode، gender، salaryType، fixedSalary، percentageRate، assignedSubjectIds، assignedClassIds، active.
+39. `timetable` - تقسیم اوقات: branchId، classId، subjectId، teacherId، dayOfWeek، startTime، endTime، durationMinutes، room، academicYear، semester، deliveryMode، onlineLink، notes، isActive.
+40. `users` - کاربران: name، username، email، phone، profileImage، password، role، status، permissions، permissionKeys، revokedPermissionKeys، branchId، familyId، parentProfileId، ownerProfileId، teacherId، studentId، personal fields، salary fields، assignedSubjects، assignedClasses، classId، subjectId، fee fields، active، verification fields، passwordHistory، mustChangePassword، failedLoginAttempts، lockedUntil، lastLogin، devices، auditHistory.
+
+### جدول‌های Enterprise
+
+1. `enterprise_transcripts` - ترانسکرپت: branchId، studentId، semester، academicYear، subjects، totalCredits، gpa، cgpa، issuedAt، verificationCode.
+2. `enterprise_online_exams` - امتحان آنلاین: branchId، classId، subjectId، teacherId، title، durationMinutes، startsAt، endsAt، randomizeQuestions، attemptLimit، questions، isPublished.
+3. `enterprise_exam_attempts` - تلاش امتحان آنلاین: examId، studentId، startedAt، submittedAt، answers، score، status، logs، ipAddress، userAgent.
+4. `enterprise_assignments` - وظایف/Assignments: branchId، classId، subjectId، teacherId، title، description، deadline، maxScore، attachments، isPublished.
+5. `enterprise_assignment_submissions` - سپردن assignment: assignmentId، studentId، files، answerText، submittedAt، isLate، grade، feedback، gradedBy.
+6. `enterprise_certificates` - تصدیق‌نامه‌ها: branchId، studentId، type، title، issuedAt، verificationCode، qrDataUrl، pdfPath، signedBy.
+7. `enterprise_backups` - backupها: requestedBy، fileName، filePath، status، sizeBytes، createdAtJalali.
+8. `enterprise_security_events` - رویدادهای امنیتی: userId، type، ipAddress، userAgent، deviceId، detail، riskScore.
+
+## 9. Frontend - ساختار و صفحات
+
+1. فایل اصلی App: `frontend/src/app/App.tsx`
+2. فایل routeها: `frontend/src/routes/AppRoutes.tsx`
+3. API client: `frontend/src/services/apiClient.ts`
+4. auth store: `frontend/src/store/authStore.ts`
+5. Routeها lazy-loaded هستند تا bundle بهتر شود.
+6. ProtectedRoute برای کنترل role استفاده شده است.
+7. اگر token موجود باشد، frontend در شروع app از `/auth/profile` پروفایل را می‌گیرد.
+8. اگر access token expire شود، apiClient با refresh token توکن جدید می‌گیرد.
+9. GET responseها در localStorage cache می‌شوند تا در حالت offline استفاده شوند.
+10. مسیرهای public: `/home`, `/login`, `/register`, `/forbidden`.
+11. مسیرهای dashboard: `/dashboard`, `/dashboard/super-admin`, `/dashboard/super-admin/master`, `/dashboard/manage-users`, role dashboards.
+12. مسیرهای عملیاتی: `/attendance`, `/timetable`, `/finance`, `/expenses`, `/reports`, `/academic-standards`, `/enterprise`, `/messages`, `/roles`, `/ai-assistant`, `/profile`.
+13. بسیاری از routeهای CRUD از `allModuleConfigs` ساخته می‌شوند.
+14. کامپوننت‌های UI پایه: Button، Card، Input، Select، Skeleton، ThemeToggle، LanguageSwitcher.
+15. Frontend دارای AppShell و DashboardLayout است.
+16. بخش menu بر اساس role و permission ساخته می‌شود.
+
+## 10. ماژول‌های Frontend
+
+1. `auth` - Login، Register، authService، authStorage.
+2. `dashboard` - Dashboard، SuperAdmin، MasterDashboard، Analytics، Campaign، Ecommerce، Settings، ManageUsers، Sidebar، Navbar، widgets.
+3. `resources` - صفحه CRUD عمومی براساس config modules.
+4. `attendance` - صفحه و سرویس حاضری.
+5. `timetable` - صفحه و سرویس تقسیم اوقات.
+6. `finance` - صفحه Finance و Expenses.
+7. `reports` - صفحه و سرویس گزارش‌ها.
+8. `roles` - صفحه و سرویس نقش‌ها.
+9. `enterprise` - صفحه و سرویس Enterprise.
+10. `ai` - صفحه AI Assistant.
+11. `standards` - Academic Standards.
+12. `messages` - صفحه و سرویس پیام‌ها.
+13. `catalog` - کارت‌ها و modalهای catalog برای کورس/کلاس.
+14. `users` - userService برای کاربران.
+
+## 11. سیستم امنیتی و دسترسی
+
+1. Login با JWT انجام می‌شود.
+2. Access token پیش‌فرض 15 دقیقه است.
+3. Refresh token پیش‌فرض 7 روز است.
+4. Password با bcrypt hash می‌شود.
+5. Password history نگهداری می‌شود.
+6. failedLoginAttempts و lockedUntil در User وجود دارد.
+7. SessionToken برای refresh، reset password، verification و blacklist استفاده می‌شود.
+8. Role-based access در Backend و Frontend وجود دارد.
+9. Permission keyهای Enterprise مثل `DASHBOARD_VIEW`, `FINANCE_CREATE`, `REPORT_VIEW` استفاده می‌شوند.
+10. CSRF header در Backend تعریف شده است.
+11. Helmet فعال است.
+12. CORS فقط allowed origins را قبول می‌کند.
+13. Rate limit برای auth/read/write وجود دارد.
+14. Branch middleware داده‌ها را بر اساس شعبه محدود می‌کند.
+15. Ownership middleware دسترسی recordهای متعلق به کاربر را کنترل می‌کند.
+16. Audit middleware عملیات حساس را ثبت می‌کند.
+
+## 12. اتوماسیون‌های Backend
+
+1. `online-attendance-auto-mark` - برای ثبت حاضری آنلاین خودکار.
+2. `registration-expiry-reminder` - هشدار نزدیک شدن ختم ثبت‌نام.
+3. `student-registration-lifecycle` - تغییر وضعیت شاگرد از active به warning، expired و blocked.
+4. `reminder-broadcast` - اعلان عمومی automation.
+5. `monthly-salary-calculation` - محاسبه معاش ماهانه استادان.
+6. `auto-suspension` - تعلیق خودکار شاگردان با غیبت زیاد.
+7. `monthly-financial-reports` - تولید گزارش مالی ماهانه.
+8. `audit-alerts` - هشدار برای audit critical.
+9. Enterprise backup با `node-cron` هر روز ساعت 2 انجام می‌شود، اگر jobs فعال باشد.
+
+## 13. امکاناتی که داخل پروژه وجود دارد
+
+1. مدیریت کامل کاربران.
+2. مدیریت شعبه‌ها.
+3. مدیریت شاگردان با ثبت‌نام، تمدید، بلاک و آنبلاک.
+4. مدیریت استادان با معاش fixed یا percentage.
+5. مدیریت صنف‌ها با schedule، ظرفیت، فیس، مضمون و استاد.
+6. مدیریت مضامین.
+7. مدیریت کورس‌ها و catalog عمومی.
+8. مدیریت نصاب تعلیمی.
+9. مدیریت تقسیم اوقات.
+10. بررسی conflict تقسیم اوقات.
+11. حاضری دستی، check-in و آنلاین.
+12. پالیسی‌های حاضری.
+13. امتحانات و نتایج.
+14. پیشنهاد AI برای نتایج.
+15. پرداخت‌ها و invoice.
+16. محاسبه فیس.
+17. مدیریت مالی و درآمد.
+18. مدیریت مصارف.
+19. معاش استادان و payout.
+20. مدیریت خانواده/والدین.
+21. کتابخانه و فروش کتاب/قرطاسیه.
+22. پیام‌های داخلی و پیام عمومی تماس.
+23. اعلان‌ها.
+24. گزارش‌ها و analytics.
+25. audit log.
+26. role و permission management.
+27. language settings.
+28. AI assistant.
+29. Enterprise transcript، certificate، online exam، assignment، backup و security events.
+30. PWA و offline cache.
+31. چندزبانه و RTL.
+32. Theme light/dark.
+33. Upload عکس و فایل.
+
+## 14. بخش‌هایی که هنوز نیاز به کار دارد
+
+1. تست end-to-end برای frontend و backend نیاز است.
+2. تست‌های unit/integration فعلاً محدود است و همه routeها را پوشش نمی‌دهد.
+3. API documentation رسمی مثل Swagger/OpenAPI وجود ندارد یا کامل دیده نشد.
+4. نیاز است `.env.example` و Production deployment guide دقیق‌تر بررسی و کامل شود.
+5. لاگ‌ها و فایل‌های build/runtime زیاد در repo دیده می‌شود؛ برای production باید پاک‌سازی یا gitignore شوند.
+6. uploads زیاد داخل repo وجود دارد؛ بهتر است در production storage جداگانه مثل disk volume/S3 equivalent استفاده شود.
+7. secrets باید در production حتماً قوی و خارج از repo نگهداری شوند.
+8. backup/restore باید تست عملی و مستند شود.
+9. payment provider فعلاً manual/stripe config دارد، اما برای live payment نیاز به webhook و تست کامل دارد.
+10. migration/versioning دیتابیس برای MongoDB دیده نشد؛ اگر schema تغییر کند باید strategy مشخص شود.
+11. health/monitoring پیشرفته مثل metrics، uptime checks و centralized logging نیاز است.
+12. permission matrix باید با routeهای backend و menu frontend به طور خودکار تست شود.
+13. frontend mobile باید از نظر feature parity با frontend اصلی بررسی شود.
+14. accessibility، responsive QA و cross-browser QA باید کامل انجام شود.
+15. rate limit و CSRF در محیط واقعی باید با frontend flow تست شود.
+16. AI assistant فعلاً local endpoint دارد؛ اگر قرار است AI واقعی وصل شود، provider و key management نیاز است.
+17. گزارش دیتابیس باید با داده‌های واقعی MongoDB هم تطبیق شود، چون این گزارش از modelهای کد استخراج شده است.
+18. indexes و unique constraints باید در دیتابیس واقعی sync و بررسی شوند.
+19. نقش‌های Legacy باید اگر لازم نیستند پاک‌سازی یا migration شوند.
+20. Naming بعضی collectionها/مدل‌ها مثل SalaryTransaction باید در دیتابیس واقعی confirm شود.
+
+## 15. دستورهای مهم پروژه
+
+### Backend
+
+1. نصب dependency: `cd backend && npm install`
+2. اجرای dev: `cd backend && npm run dev`
+3. build: `cd backend && npm run build`
+4. lint/type check: `cd backend && npm run lint`
+5. seed: `cd backend && npm run seed`
+6. create super admin: `cd backend && npm run create-super-admin`
+7. validate API: `cd backend && npm run validate-api`
+8. repair data integrity: `cd backend && npm run repair-data-integrity`
+9. clear database: `cd backend && npm run clear-database`
+
+### Frontend
+
+1. نصب dependency: `cd frontend && npm install`
+2. اجرای dev: `cd frontend && npm run dev`
+3. build: `cd frontend && npm run build`
+4. preview: `cd frontend && npm run preview`
+5. validate permissions: `cd frontend && npm run validate-permissions`
+6. validate translations: `cd frontend && npm run validate-translations`
+7. offline test: `cd frontend && npm run test:offline`
+
+### Mobile Frontend
+
+1. نصب dependency: `cd Nokta_App/frontend_mobile && npm install`
+2. اجرای dev: `cd Nokta_App/frontend_mobile && npm run dev`
+3. build: `cd Nokta_App/frontend_mobile && npm run build`
+
+## 16. URLهای محلی پروژه
+
+1. Frontend Web: `http://localhost:5173`
+2. Backend API: `http://localhost:8081/api`
+3. Backend Health: `http://localhost:8081/health`
+4. MongoDB default: `mongodb://localhost:27017/nokta_academy`
+
+## 17. حساب‌های نمونه ذکرشده در README
+
+1. Super Admin: `admin@gmail.com` / `12345678`
+2. Admin: `admin1@nokta.com` / `Admin123!`
+3. Teacher: `teacher1@nokta.com` / `Teacher123!`
+4. Student: `student1@nokta.com` / `Student123!`
+5. Parent/Family: `family1@nokta.com` / `Family123!`
+
+## 18. نتیجه نهایی بررسی
+
+پروژه Nokta Academy یک سیستم بزرگ و نسبتاً کامل مدیریت اکادمی است.
+بخش‌های اصلی Backend، Frontend، Database Model، Authentication، Role/Permission، Finance، Education، Attendance، Reports، Enterprise، PWA و Offline وجود دارد.
+پروژه برای demo، توسعه و استفاده داخلی آماده به نظر می‌رسد.
+برای production واقعی هنوز باید تست کامل، مستندسازی API، امنیت production، پاک‌سازی repo، deployment guide، monitoring و backup/restore کامل‌تر شود.
+امتیاز تخمینی فعلی: 82/100.
+

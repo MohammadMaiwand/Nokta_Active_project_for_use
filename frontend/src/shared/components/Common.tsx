@@ -5,6 +5,7 @@ import type { Role } from '@/features/resources/config/modules';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuthStore } from '@/store/authStore';
+import { displayText } from '@/utils/displayValue';
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   const { t, i18n } = useTranslation();
@@ -78,16 +79,7 @@ export function DataTable<T>({
   const fallbackText = t('common.not_available', { defaultValue: 'N/A' });
 
   const stringifyCell = (value: unknown) => {
-    if (value === null || value === undefined) return fallbackText;
-    if (typeof value === 'string') {
-      const trimmed = value.trim();
-      return trimmed.length ? trimmed : fallbackText;
-    }
-    if (Array.isArray(value)) {
-      return value.length ? value.map((item) => String(item ?? '')).filter(Boolean).join(', ') : fallbackText;
-    }
-    if (typeof value === 'object') return fallbackText;
-    return String(value);
+    return displayText(value) || fallbackText;
   };
 
   return (

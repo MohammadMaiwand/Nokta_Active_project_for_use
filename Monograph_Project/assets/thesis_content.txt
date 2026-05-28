@@ -926,6 +926,7 @@ Project Folder Structure
   📄 .gitignore
   📄 agent.log
   📄 memory.json
+📁 .chrome-profile
 📁 .runtime-validation
   📄 dashboard-admin.png
   📄 dashboard-student.png
@@ -1789,6 +1790,10 @@ Authentication results are visible in both backend and frontend implementation. 
 Screenshots and Visual Evidence
 
 Automated screenshot capture is attempted after document generation when a local frontend server is available. When runtime capture is not possible because a server or database is unavailable, the monograph package still includes source-derived diagrams and repository evidence. The diagrams in this chapter are inserted from Monograph_Project/diagrams and are suitable for academic submission as architectural evidence.
+
+Figure 9. Home page runtime screenshot.
+
+Figure 10. Login page runtime screenshot.
 
 Figure 11. System Architecture Diagram.
 

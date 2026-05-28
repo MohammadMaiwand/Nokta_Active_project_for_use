@@ -9,6 +9,7 @@ import { SessionService } from '../services/sessionService';
 import { PermissionService } from '../services/permissionService';
 import { RoleProfileService } from '../services/roleProfileService';
 import type { RoleType } from '../types';
+import { AuditLog } from '../models/AuditLog';
 
 export interface AuthPayload {
   userId: string;
@@ -91,6 +92,17 @@ export function authorize(allowedRoles: string[]) {
       return next();
     }
 
+    void AuditLog.create({
+      actor: req.user?.userId,
+      branchId: req.user?.branchId ?? null,
+      action: 'PERMISSION_DENIED_ROUTE',
+      targetType: 'route',
+      target: req.originalUrl,
+      severity: 'warning',
+      metadata: { method: req.method, requiredRoles: allowedRoles },
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent') ?? ''
+    }).catch(() => undefined);
     return res.status(403).json(createError('Access denied'));
   };
 }

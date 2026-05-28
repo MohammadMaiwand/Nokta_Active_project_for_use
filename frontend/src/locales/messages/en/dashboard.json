@@ -3,6 +3,9 @@
   "total_teachers": "Total Teachers",
   "total_classes": "Total Classes",
   "total_subjects": "Total Subjects",
+  "total_exams": "Total Exams",
+  "total_results": "Total Results",
+  "total_branches": "Total Branches",
   "total_books": "Total Books",
   "monthly_income": "Monthly Income",
   "monthly_expenses": "Monthly Expenses",
@@ -52,5 +55,12 @@
   "branch_manager_dashboard": "Branch Manager Dashboard",
   "family_dashboard": "Family Dashboard",
   "accountant_dashboard": "Accountant Dashboard",
-  "librarian_dashboard": "Librarian Dashboard"
+  "librarian_dashboard": "Librarian Dashboard",
+  "my_students": "My Students",
+  "my_classes": "My Classes",
+  "my_subjects": "My Subjects",
+  "my_notifications": "My Notifications",
+  "my_enrollment_trend": "My Student Trend",
+  "my_workspace": "My Workspace",
+  "teacher_workspace_description": "Your classes, students, subjects, timetable, and earnings — scoped to your teaching work only."
 }

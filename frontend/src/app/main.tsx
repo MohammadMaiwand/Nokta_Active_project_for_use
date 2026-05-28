@@ -6,8 +6,10 @@ import { AppProviders } from '@/app/providers/AppProviders';
 import { initializeThemePreference } from '@/app/providers/ThemeProvider';
 import '@/locales/i18n';
 import '@/styles/index.css';
+import { initMonitoring } from '@/utils/monitoring';
 
 initializeThemePreference();
+initMonitoring();
 registerSW({ immediate: true });
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

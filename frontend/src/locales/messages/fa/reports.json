@@ -1,3 +1,19 @@
 {
-  "summary": "گزارش‌های مالی و دید کلی جریان نقدی."
+  "summary": "گزارش‌های مالی و دید کلی جریان نقدی.",
+  "student_growth": "رشد شاگردان",
+  "payment_growth": "رشد پرداخت‌ها",
+  "expense_comparison": "مقایسه مصارف",
+  "attendance_trend": "روند حاضری",
+  "expense_breakdown": "تفکیک مصارف",
+  "generate_report": "تولید گزارش",
+  "generate_type": "نوع گزارش",
+  "generate_success": "گزارش با موفقیت تولید و ذخیره شد.",
+  "generate_failed": "تولید گزارش ممکن نشد.",
+  "saved_reports": "گزارش‌های ذخیره‌شده",
+  "no_saved_reports": "هنوز گزارشی ذخیره نشده است.",
+  "type_financial": "گزارش مالی",
+  "type_attendance": "گزارش حاضری",
+  "type_academic": "گزارش تحصیلی",
+  "type_security": "گزارش امنیتی",
+  "type_operations": "گزارش عملیاتی"
 }

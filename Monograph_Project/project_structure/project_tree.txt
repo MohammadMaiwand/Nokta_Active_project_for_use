@@ -2,6 +2,7 @@
   📄 .gitignore
   📄 agent.log
   📄 memory.json
+📁 .chrome-profile
 📁 .runtime-validation
   📄 dashboard-admin.png
   📄 dashboard-student.png

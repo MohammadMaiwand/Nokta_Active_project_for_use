@@ -100,8 +100,15 @@ export class CourseService {
     if (publicOnly) {
       filter.status = 'active';
       filter.visibility = 'public';
+      filter.$or = [
+        { enrollmentStatus: 'open' },
+        { registrationOpen: true }
+      ];
     }
-    if (homeOnly) filter.featured = true;
+    if (homeOnly) {
+      // Home page shows all active public offerings, not only featured items.
+      delete filter.featured;
+    }
     if (query.status) filter.status = query.status;
     if (query.visibility) filter.visibility = query.visibility;
     if (query.featured !== undefined) filter.featured = query.featured;

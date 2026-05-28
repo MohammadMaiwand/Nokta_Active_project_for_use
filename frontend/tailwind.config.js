@@ -13,7 +13,7 @@ module.exports = {
         danger: '#ef4444',
         error: '#fb7185',
         warning: '#f59e0b',
-        background: '#0f172a',
+        background: 'var(--color-background)',
         surface: 'rgba(255,255,255,0.05)',
         surfaceAlt: 'rgba(255,255,255,0.08)',
         panel: 'rgba(255,255,255,0.06)',

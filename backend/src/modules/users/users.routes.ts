@@ -7,27 +7,34 @@ import { validate } from '../../middlewares/validate';
 import { createResponse, createError } from '../../helpers/response';
 import { paginationSchema } from '../../validators/pagination';
 import { hashPassword } from '../../utils/password';
+import { buildUserAccountPayload } from '../../utils/accountNormalization';
 import { collectUserPermissions, hasPermission, permissionFromLegacy } from '../../utils/roleHelpers';
 import { enterprisePermissions, type PermissionKey } from '../../config/systemMasterRules';
+import { afghanPhoneField, personNameField } from '../../validators/fieldSchemas';
 
 const router = Router();
 
 const createSchema = Joi.object({
   body: Joi.object({
-    name: Joi.string().required(),
-    email: Joi.string().email().required(),
-    password: Joi.string().min(4).max(32).required(),
+    name: personNameField(false),
+    fullName: personNameField(false),
+    email: Joi.string().email().max(160).required(),
+    password: Joi.string().min(8).max(64).required(),
+    phone: afghanPhoneField(false),
     profileImage: Joi.string().allow('', null).optional(),
+    branchId: Joi.string().hex().length(24).required(),
+    status: Joi.string().valid('active', 'inactive', 'blocked').optional(),
     role: Joi.string().valid('super_admin', 'admin', 'teacher', 'student', 'parent', 'owner', 'branch_manager', 'system_automation', 'family_student', 'accountant', 'librarian').required()
-  })
+  }).or('name', 'fullName')
 });
 
 const updateSchema = Joi.object({
   body: Joi.object({
     name: Joi.string(),
     email: Joi.string().email(),
-    password: Joi.string().min(4).max(32).optional(),
+    password: Joi.string().min(8).max(64).optional(),
     profileImage: Joi.string().allow('', null).optional(),
+    branchId: Joi.string().hex().length(24).allow('', null).optional(),
     role: Joi.string().valid('super_admin', 'admin', 'teacher', 'student', 'parent', 'owner', 'branch_manager', 'system_automation', 'family_student', 'accountant', 'librarian'),
     active: Joi.boolean()
   }),
@@ -103,8 +110,12 @@ function permissionMapToKeys(permissions: Record<string, string[]>) {
 function serializeUser(user: any) {
   const effectivePermissions = collectUserPermissions(user);
   const effectivePermissionKeys = effectivePermissions[0] === '*' ? [...enterprisePermissions] : effectivePermissions;
+  const branchRef = user?.branchId;
   return {
     ...user,
+    branchId: branchRef?._id ?? branchRef ?? null,
+    branchName: branchRef?.name ?? branchRef?.code ?? '',
+    phone: user?.phone ?? user?.whatsapp ?? '',
     permissions: permissionKeysToMap(effectivePermissionKeys),
     permissionKeys: Array.isArray(user.permissionKeys) ? user.permissionKeys : [],
     revokedPermissionKeys: Array.isArray(user.revokedPermissionKeys) ? user.revokedPermissionKeys : [],
@@ -115,12 +126,22 @@ function serializeUser(user: any) {
 router.post('/', validate(createSchema), async (req: Request, res, next) => {
   try {
     if (!requireAccess(req, res, 'USER_CREATE')) return;
-    const { name, email, password, role, profileImage } = req.body;
-    const normalizedEmail = normalizeEmail(email);
+    const account = buildUserAccountPayload(req.body);
+    const normalizedEmail = normalizeEmail(account.email);
     const exists = await User.findOne({ email: normalizedEmail, isDeleted: false }).lean();
     if (exists) return res.status(409).json(createError('Email already exists'));
-    const hashed = await hashPassword(password);
-    const user = await User.create({ name, email: normalizedEmail, password: hashed, role, profileImage: profileImage ?? '' });
+    const hashed = await hashPassword(req.body.password);
+    const user = await User.create({
+      name: account.name,
+      email: normalizedEmail,
+      phone: account.phone,
+      password: hashed,
+      role: account.role || req.body.role,
+      profileImage: account.profileImage,
+      branchId: account.branchId || null,
+      status: account.status,
+      active: account.active
+    });
     res.status(201).json(createResponse({ id: user._id, name: user.name, email: user.email, role: user.role, profileImage: user.profileImage }, 'User created'));
   } catch (error) {
     next(error);
@@ -137,7 +158,7 @@ router.get('/', validate(paginationSchema), async (req, res, next) => {
       ? { isDeleted: false, $or: [{ name: { $regex: search, $options: 'i' } }, { email: { $regex: search, $options: 'i' } }] }
       : { isDeleted: false };
     const [users, total] = await Promise.all([
-      User.find(filter).select('-password').lean().skip((page - 1) * limit).limit(limit),
+      User.find(filter).select('-password').populate('branchId', 'name code city').lean().skip((page - 1) * limit).limit(limit),
       User.countDocuments(filter)
     ]);
     res.json(createResponse(users.map(serializeUser), '', { page, limit, total }));
@@ -162,7 +183,7 @@ router.get('/count', async (req, res, next) => {
 router.get('/:id', validate(idParamsSchema), async (req, res, next) => {
   try {
     if (!requireAccess(req, res, 'USER_VIEW')) return;
-    const user: any = await User.findOne({ _id: req.params.id, isDeleted: false }).select('-password').lean();
+    const user: any = await User.findOne({ _id: req.params.id, isDeleted: false }).select('-password').populate('branchId', 'name code city').lean();
     if (!user) return res.status(404).json(createError('User not found'));
     res.json(createResponse(serializeUser(user)));
   } catch (error) {
@@ -192,7 +213,7 @@ const updateUserHandler = async (req: Request, res: any, next: any) => {
       { _id: req.params.id, isDeleted: false },
       updatePayload,
       { new: true, runValidators: true }
-    ).select('-password').lean();
+    ).select('-password').populate('branchId', 'name code city').lean();
     if (!user) return res.status(404).json(createError('User not found'));
     res.json(createResponse(serializeUser(user), 'User updated'));
   } catch (error) {

@@ -20,6 +20,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
 import { dashboardService } from '@/features/dashboard/services/dashboardService';
+import { useAuthStore } from '@/store/authStore';
+import { userCanOpenPath } from '@/features/resources/config/modules';
 
 const moduleCards = [
   { key: 'users', label: 'Users', path: '/users', icon: Users, accent: 'from-sky-500/30 to-sky-200/10' },
@@ -42,6 +44,7 @@ const moduleCards = [
 
 export function SuperAdminMasterDashboard() {
   const { t } = useTranslation();
+  const user = useAuthStore((state) => state.user);
   const { data, isLoading, isError } = useQuery({
     queryKey: ['dashboard-master-summary'],
     queryFn: dashboardService.masterSummary
@@ -80,7 +83,7 @@ export function SuperAdminMasterDashboard() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {moduleCards.map((item, index) => {
+        {moduleCards.filter((item) => userCanOpenPath(user, item.path)).map((item, index) => {
           const Icon = item.icon;
           const count = data[item.key as keyof typeof data] ?? 0;
 

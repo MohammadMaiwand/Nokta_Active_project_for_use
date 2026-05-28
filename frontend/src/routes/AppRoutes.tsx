@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 import { authService } from '@/features/auth/services/authService';
 import { Card } from '@/components/ui/Card';
 import { clearAuthSession, getStoredAuthValue, isRememberedSession } from '@/features/auth/utils/authStorage';
+import { reportClientError } from '@/utils/monitoring';
 
 function lazyNamedComponent<T extends Record<string, ComponentType<any>>, K extends keyof T>(
   loader: () => Promise<T>,
@@ -20,6 +21,7 @@ const AppShell = lazyNamedComponent(() => import('@/layouts/AppShell'), 'AppShel
 const DashboardLayout = lazyNamedComponent(() => import('@/layouts/DashboardLayout'), 'DashboardLayout');
 const LoginPage = lazyNamedComponent(() => import('@/features/auth/pages/LoginPage'), 'LoginPage');
 const HomePage = lazyNamedComponent(() => import('@/pages/HomePage'), 'HomePage');
+const CatalogDetailPage = lazyNamedComponent(() => import('@/pages/CatalogDetailPage'), 'CatalogDetailPage');
 const NotFoundPage = lazyNamedComponent(() => import('@/pages/NotFoundPage'), 'NotFoundPage');
 const ProfilePage = lazyNamedComponent(() => import('@/pages/ProfilePage'), 'ProfilePage');
 const DashboardPage = lazyNamedComponent(() => import('@/features/dashboard/pages/DashboardPage'), 'DashboardPage');
@@ -34,13 +36,20 @@ const EcommercePage = lazyNamedComponent(() => import('@/features/dashboard/page
 const SettingsPage = lazyNamedComponent(() => import('@/features/dashboard/pages/SettingsPage'), 'SettingsPage');
 const CrudPage = lazyNamedComponent(() => import('@/features/resources/pages/CrudPage'), 'CrudPage');
 const AttendancePage = lazyNamedComponent(() => import('@/features/attendance/pages/AttendancePage'), 'AttendancePage');
+const TimetablePage = lazyNamedComponent(() => import('@/features/timetable/pages/TimetablePage'), 'TimetablePage');
 const FinancePage = lazyNamedComponent(() => import('@/features/finance/pages/FinancePage'), 'FinancePage');
 const ExpensesPage = lazyNamedComponent(() => import('@/features/finance/pages/ExpensesPage'), 'ExpensesPage');
 const ReportsPage = lazyNamedComponent(() => import('@/features/reports/pages/ReportsPage'), 'ReportsPage');
 const RolesPage = lazyNamedComponent(() => import('@/features/roles/pages/RolesPage'), 'RolesPage');
 const RegisterPage = lazyNamedComponent(() => import('@/features/auth/pages/RegisterPage'), 'RegisterPage');
-const AIAssistantPage = lazyNamedComponent(() => import('@/features/ai/pages/AIAssistantPage'), 'AIAssistantPage');
-const AcademicStandardsPage = lazyNamedComponent(() => import('@/features/standards/pages/AcademicStandardsPage'), 'AcademicStandardsPage');
+const MessagesPage = lazyNamedComponent(() => import('@/features/messages/pages/MessagesPage'), 'MessagesPage');
+const PayrollPage = lazyNamedComponent(() => import('@/features/payroll/pages/PayrollPage'), 'PayrollPage');
+const AcademyFinancialReportPage = lazyNamedComponent(() => import('@/features/academy-financial-report/pages/AcademyFinancialReportPage'), 'AcademyFinancialReportPage');
+const GlobalSearchPage = lazyNamedComponent(() => import('@/features/search/pages/GlobalSearchPage'), 'GlobalSearchPage');
+const SecurityEventsPage = lazyNamedComponent(() => import('@/features/security/pages/SecurityEventsPage'), 'SecurityEventsPage');
+const PaymentsPage = lazyNamedComponent(() => import('@/features/payments/pages/PaymentsPage'), 'PaymentsPage');
+const PrivacyPage = lazyNamedComponent(() => import('@/pages/PrivacyPage'), 'PrivacyPage');
+const TermsPage = lazyNamedComponent(() => import('@/pages/TermsPage'), 'TermsPage');
 
 class AppErrorBoundary extends React.Component<{ children: React.ReactNode; fallback: React.ReactNode }, { hasError: boolean }> {
   constructor(props: { children: React.ReactNode; fallback: React.ReactNode }) {
@@ -52,7 +61,8 @@ class AppErrorBoundary extends React.Component<{ children: React.ReactNode; fall
     return { hasError: true };
   }
 
-  componentDidCatch(error: unknown) {
+  componentDidCatch(error: unknown, info: React.ErrorInfo) {
+    reportClientError(error, { componentStack: info.componentStack, boundary: 'AppRoutes' });
     console.error('Application render error', error);
   }
 
@@ -71,8 +81,8 @@ function AppErrorFallback() {
   return (
     <div className="min-h-screen grid place-items-center px-4">
       <Card className="max-w-lg p-8 text-center">
-        <h1 className="text-2xl font-semibold text-white">{t('common.error')}</h1>
-        <p className="mt-3 text-slate-300">{t('errors.unable_load_records')}</p>
+        <h1 className="app-text-strong text-2xl font-semibold">{t('common.error')}</h1>
+        <p className="app-text-muted mt-3">{t('errors.unable_load_records')}</p>
       </Card>
     </div>
   );
@@ -84,7 +94,7 @@ function App() {
   const setAuth = useAuthStore((state) => state.setAuth);
   const setLoading = useAuthStore((state) => state.setLoading);
 
-  const customModulePaths = new Set(['/attendance', '/expenses', '/finance', '/reports', '/roles', '/users']);
+  const customModulePaths = new Set(['/attendance', '/timetable', '/expenses', '/finance', '/reports', '/roles', '/users', '/messages', '/payroll', '/academy-financial-report', '/payments']);
 
   useEffect(() => {
     const token = getStoredAuthValue('accessToken');
@@ -114,17 +124,21 @@ function App() {
   }, [translationI18n.resolvedLanguage]);
 
   if (authLoading) {
-    return <div className="min-h-screen grid place-items-center text-slate-200">{t('common.checking_credentials')}</div>;
+    return <div className="app-text min-h-screen grid place-items-center">{t('common.checking_credentials')}</div>;
   }
 
   return (
     <AppErrorBoundary fallback={<AppErrorFallback />}>
-      <Suspense fallback={<div className="min-h-screen grid place-items-center text-slate-200">{t('common.loading')}</div>}>
+      <Suspense fallback={<div className="app-text min-h-screen grid place-items-center">{t('common.loading')}</div>}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/home" element={<HomePage />} />
+          <Route path="/home/classes/:id" element={<CatalogDetailPage />} />
+          <Route path="/home/courses/:id" element={<CatalogDetailPage />} />
           <Route path="/forbidden" element={<ForbiddenPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="/" element={<Navigate to="/home" replace />} />
 
           <Route element={<DashboardLayout />}>
@@ -143,7 +157,7 @@ function App() {
             <Route path="/dashboard/teacher" element={<ProtectedRoute allowedRoles={['teacher']}><DashboardPage /></ProtectedRoute>} />
             <Route path="/dashboard/student" element={<ProtectedRoute allowedRoles={['student']}><DashboardPage /></ProtectedRoute>} />
             <Route path="/dashboard/parent" element={<ProtectedRoute allowedRoles={['parent']}><DashboardPage /></ProtectedRoute>} />
-            <Route path="/dashboard/family" element={<ProtectedRoute allowedRoles={['parent']}><DashboardPage /></ProtectedRoute>} />
+            <Route path="/dashboard/family" element={<ProtectedRoute allowedRoles={['parent', 'family_student']}><DashboardPage /></ProtectedRoute>} />
             <Route path="/dashboard/owner" element={<ProtectedRoute allowedRoles={['owner']}><DashboardPage /></ProtectedRoute>} />
             <Route path="/dashboard/branch-manager" element={<ProtectedRoute allowedRoles={['branch_manager']}><DashboardPage /></ProtectedRoute>} />
             <Route path="/users" element={<ProtectedRoute allowedRoles={['super_admin']}><UsersPage /></ProtectedRoute>} />
@@ -155,12 +169,17 @@ function App() {
 
           <Route element={<AppShell />}>
             <Route path="/attendance" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent', 'owner']}><AttendancePage /></ProtectedRoute>} />
+            <Route path="/timetable" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent', 'owner']}><TimetablePage /></ProtectedRoute>} />
             <Route path="/finance" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'owner']}><FinancePage /></ProtectedRoute>} />
             <Route path="/expenses" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'owner']}><ExpensesPage /></ProtectedRoute>} />
             <Route path="/reports" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'owner']}><ReportsPage /></ProtectedRoute>} />
-            <Route path="/academic-standards" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'owner']}><AcademicStandardsPage /></ProtectedRoute>} />
+            <Route path="/messages" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'teacher', 'student', 'parent', 'owner']}><MessagesPage /></ProtectedRoute>} />
+            <Route path="/payroll" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'owner', 'teacher']}><PayrollPage /></ProtectedRoute>} />
+            <Route path="/payments" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'owner', 'student', 'parent']}><PaymentsPage /></ProtectedRoute>} />
+            <Route path="/academy-financial-report" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'owner']}><AcademyFinancialReportPage /></ProtectedRoute>} />
+            <Route path="/global-search" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'branch_manager', 'teacher', 'owner', 'accountant', 'librarian']}><GlobalSearchPage /></ProtectedRoute>} />
+            <Route path="/security-events" element={<ProtectedRoute allowedRoles={['super_admin', 'owner']}><SecurityEventsPage /></ProtectedRoute>} />
             <Route path="/roles" element={<ProtectedRoute allowedRoles={['super_admin', 'owner']}><RolesPage /></ProtectedRoute>} />
-            <Route path="/ai-assistant" element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'teacher', 'owner', 'branch_manager', 'system_automation']}><AIAssistantPage /></ProtectedRoute>} />
             {allModuleConfigs.filter((config) => !customModulePaths.has(config.path)).map((config) => (
               <Route
                 key={config.path}

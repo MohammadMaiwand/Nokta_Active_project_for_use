@@ -5,6 +5,9 @@ const resultSchema = createBaseSchema(
   {
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     exam: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', required: true, index: true },
+    classId: { type: mongoose.Schema.Types.ObjectId, ref: 'Class', default: null, index: true },
+    subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null, index: true },
+    teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     score: { type: Number, required: true },
     grade: { type: String, required: true, trim: true },
     remarks: { type: String, default: '', trim: true },

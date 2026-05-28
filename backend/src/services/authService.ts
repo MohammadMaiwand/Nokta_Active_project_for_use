@@ -2,10 +2,11 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { config } from '../config/env';
 import { User } from '../models/User';
+import { Student } from '../models/Student';
 import { AuditService } from './auditService';
 import { SessionService, type SessionContext } from './sessionService';
 import { comparePassword, hashPassword, isPasswordReused } from '../utils/password';
-import { normalizeRole } from '../utils/roleHelpers';
+import { collectUserPermissions, normalizeRole } from '../utils/roleHelpers';
 
 type JwtPayload = {
   userId: string;
@@ -22,6 +23,33 @@ export class AuthService {
   private readonly sessionService = new SessionService();
   private readonly auditService = new AuditService();
 
+  private shouldRequireTwoFactor(user: any) {
+    if (process.env.ENABLE_LOGIN_2FA !== 'true') {
+      return false;
+    }
+    const canonicalRole = normalizeRole(user.role) ?? user.role;
+    return ['super_admin', 'admin', 'owner', 'branch_manager', 'accountant'].includes(canonicalRole);
+  }
+
+  private shouldRequireTwoFactorForRole(role: string) {
+    if (process.env.ENABLE_LOGIN_2FA !== 'true') {
+      return false;
+    }
+    const canonicalRole = normalizeRole(role as any) ?? role;
+    return ['super_admin', 'admin', 'owner', 'branch_manager', 'accountant'].includes(canonicalRole);
+  }
+
+  private maskPhone(phone?: string) {
+    const safePhone = String(phone || '').trim();
+    if (!safePhone) {
+      return '';
+    }
+    if (safePhone.length <= 4) {
+      return `${'*'.repeat(Math.max(0, safePhone.length - 1))}${safePhone.slice(-1)}`;
+    }
+    return `${safePhone.slice(0, 3)}${'*'.repeat(Math.max(0, safePhone.length - 5))}${safePhone.slice(-2)}`;
+  }
+
   private signToken(payload: Record<string, unknown>, secret: string, expiresIn: string, sessionId: string) {
     return jwt.sign(payload, secret as any, { expiresIn, jwtid: sessionId } as any);
   }
@@ -36,12 +64,16 @@ export class AuthService {
       ? Object.fromEntries(user.permissions.entries())
       : user.permissions ?? {};
 
+    const effectivePermissionKeys = collectUserPermissions(user);
+
     return {
       id: user._id?.toString?.() ?? user.id,
       name: user.name,
+      fullName: user.name,
       username: user.username ?? '',
       email: user.email,
       phone: user.phone ?? '',
+      profileImage: user.profileImage ?? '',
       role: normalizeRole(user.role) ?? user.role,
       originalRole: user.role,
       canonicalRole: normalizeRole(user.role) ?? user.role,
@@ -51,18 +83,28 @@ export class AuthService {
       emailVerified: Boolean(user.emailVerifiedAt),
       phoneVerified: Boolean(user.phoneVerifiedAt),
       permissions: legacyPermissions,
-      permissionKeys: Array.isArray(user.permissionKeys) ? user.permissionKeys : [],
+      permissionKeys: effectivePermissionKeys[0] === '*' ? [] : effectivePermissionKeys,
+      directPermissionKeys: Array.isArray(user.permissionKeys) ? user.permissionKeys : [],
       revokedPermissionKeys: Array.isArray(user.revokedPermissionKeys) ? user.revokedPermissionKeys : []
     };
   }
 
   private async recordFailedLogin(user: any) {
     user.failedLoginAttempts = Number(user.failedLoginAttempts || 0) + 1;
+    const shouldLock = user.failedLoginAttempts >= 5;
     if (user.failedLoginAttempts >= 5) {
       user.lockedUntil = new Date(Date.now() + 30 * 60 * 1000);
       user.status = 'locked';
     }
     await user.save();
+    await this.auditService.recordAction({
+      actorId: user._id.toString(),
+      branchId: user.branchId?.toString?.() ?? null,
+      action: shouldLock ? 'AUTH_LOGIN_BLOCKED' : 'AUTH_LOGIN_FAILED',
+      target: user._id.toString(),
+      targetType: 'user',
+      severity: shouldLock ? 'warning' : 'info'
+    });
   }
 
   private async updateLoginContext(user: any, context?: SessionContext) {
@@ -87,7 +129,9 @@ export class AuthService {
     user.loginDevices = devices.slice(-10);
     user.failedLoginAttempts = 0;
     user.lockedUntil = null;
-    user.status = user.status === 'pending_verification' ? 'pending_verification' : 'active';
+    if (!['blocked', 'expired', 'suspended', 'inactive'].includes(user.status)) {
+      user.status = user.status === 'pending_verification' ? 'pending_verification' : 'active';
+    }
     user.lastLoginAt = new Date();
     user.lastLoginIp = context?.ipAddress ?? '';
     await user.save();
@@ -137,8 +181,9 @@ export class AuthService {
     };
   }
 
-  async login(email: string, password: string, context?: SessionContext) {
-    const user = await User.findOne({ email, isDeleted: { $ne: true } }).select('+password +passwordHistory.hash');
+  async login(email: string, password: string, context?: SessionContext, _preferredRole?: string) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail, isDeleted: { $ne: true } }).select('+password +passwordHistory.hash');
     if (!user) {
       throw new Error('Invalid credentials');
     }
@@ -153,8 +198,64 @@ export class AuthService {
       throw new Error('Invalid credentials');
     }
 
-    if (['inactive', 'suspended'].includes(user.status)) {
+    if (['inactive', 'suspended', 'blocked', 'expired'].includes(user.status)) {
       throw new Error(`Account is ${user.status}`);
+    }
+
+    if ((normalizeRole(user.role) ?? user.role) === 'student' && user.studentId) {
+      const student = await Student.findOne({ studentId: user.studentId, isDeleted: false }).select('accountStatus registrationEndDate').lean<any>();
+      if (student?.accountStatus === 'blocked') {
+        user.status = 'blocked';
+        user.active = false;
+        await user.save();
+        throw new Error('Student account is blocked because registration has expired');
+      }
+      if (student?.registrationEndDate) {
+        const blockDate = new Date(student.registrationEndDate);
+        blockDate.setDate(blockDate.getDate() + 5);
+        if (new Date() > blockDate) {
+          await Promise.all([
+            Student.updateOne({ _id: student._id }, { $set: { accountStatus: 'blocked', blockedAt: new Date(), status: 'inactive' } }),
+            User.updateOne({ _id: user._id }, { $set: { status: 'blocked', active: false } })
+          ]);
+          throw new Error('Student account is blocked because registration has expired');
+        }
+      }
+    }
+
+    const effectiveRole = String(user.role);
+
+    if (this.shouldRequireTwoFactorForRole(effectiveRole)) {
+      const code = `${crypto.randomInt(100000, 999999)}`;
+      await this.sessionService.createOneTimeToken({
+        userId: user._id.toString(),
+        tokenType: 'phone_verification',
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        token: code,
+        metadata: { purpose: 'login_2fa' },
+        context
+      });
+
+      await this.auditService.recordAction({
+        actorId: user._id.toString(),
+        branchId: user.branchId?.toString?.() ?? null,
+        action: 'AUTH_2FA_CHALLENGE_SENT',
+        target: user._id.toString(),
+        targetType: 'user',
+        metadata: { deviceId: context?.deviceId ?? 'web-browser' },
+        ipAddress: context?.ipAddress,
+        userAgent: context?.userAgent
+      });
+
+      return {
+        twoFactorRequired: true,
+        challenge: {
+          method: 'phone_code',
+          expiresInSeconds: 300,
+          phoneMasked: this.maskPhone(user.phone),
+          codePreview: config.environment === 'production' ? undefined : code
+        }
+      };
     }
 
     await this.updateLoginContext(user, context);
@@ -164,6 +265,50 @@ export class AuthService {
       actorId: user._id.toString(),
       branchId: user.branchId?.toString?.() ?? null,
       action: 'AUTH_LOGIN_SUCCESS',
+      target: user._id.toString(),
+      targetType: 'user',
+      metadata: { deviceId: context?.deviceId ?? 'web-browser' },
+      ipAddress: context?.ipAddress,
+      userAgent: context?.userAgent
+    });
+
+    return {
+      user: this.serializeUser(user),
+      tokens
+    };
+  }
+
+  async verifyLoginTwoFactor(email: string, code: string, context?: SessionContext) {
+    const tokenRecord = await this.sessionService.consumeOneTimeToken(code, 'phone_verification');
+    if (!tokenRecord) {
+      throw new Error('Verification code invalid or expired');
+    }
+
+    const purpose = (tokenRecord.metadata as { purpose?: string } | undefined)?.purpose;
+    if (purpose !== 'login_2fa') {
+      throw new Error('Verification code is not valid for login');
+    }
+
+    const user = await User.findById(tokenRecord.userId).select('+password');
+    if (!user || user.isDeleted) {
+      throw new Error('User not found');
+    }
+
+    if (String(user.email).toLowerCase() !== String(email).toLowerCase()) {
+      throw new Error('Verification code does not match account');
+    }
+
+    if (['inactive', 'suspended', 'blocked', 'expired'].includes(user.status)) {
+      throw new Error(`Account is ${user.status}`);
+    }
+
+    await this.updateLoginContext(user, context);
+    const tokens = await this.issueTokens(user, context);
+
+    await this.auditService.recordAction({
+      actorId: user._id.toString(),
+      branchId: user.branchId?.toString?.() ?? null,
+      action: 'AUTH_2FA_SUCCESS',
       target: user._id.toString(),
       targetType: 'user',
       metadata: { deviceId: context?.deviceId ?? 'web-browser' },
@@ -432,6 +577,11 @@ export class AuthService {
     const tokenRecord = await this.sessionService.consumeOneTimeToken(code, 'phone_verification');
     if (!tokenRecord) {
       throw new Error('Phone verification code invalid or expired');
+    }
+
+    const purpose = (tokenRecord.metadata as { purpose?: string } | undefined)?.purpose;
+    if (purpose && purpose !== 'phone_verification') {
+      throw new Error('Phone verification code invalid for this operation');
     }
 
     const user = await User.findById(tokenRecord.userId);

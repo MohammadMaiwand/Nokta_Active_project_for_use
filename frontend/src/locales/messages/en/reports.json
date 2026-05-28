@@ -1,3 +1,19 @@
 {
-  "summary": "Financial reports and cash flow insights."
+  "summary": "Financial reports and cash flow insights.",
+  "student_growth": "Student Growth",
+  "payment_growth": "Payment Growth",
+  "expense_comparison": "Expense Comparison",
+  "attendance_trend": "Attendance Trend",
+  "expense_breakdown": "Expense Breakdown",
+  "generate_report": "Generate Report",
+  "generate_type": "Report type",
+  "generate_success": "Report generated and saved successfully.",
+  "generate_failed": "Unable to generate report.",
+  "saved_reports": "Saved Reports",
+  "no_saved_reports": "No saved reports yet.",
+  "type_financial": "Financial Report",
+  "type_attendance": "Attendance Report",
+  "type_academic": "Academic Report",
+  "type_security": "Security Report",
+  "type_operations": "Operations Report"
 }

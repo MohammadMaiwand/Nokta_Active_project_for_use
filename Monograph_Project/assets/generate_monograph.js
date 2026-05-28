@@ -190,6 +190,11 @@ const diagrams = [
   ], [['frontend','backend'],['mobile','backend']]]
 ].map(d => ({ name: d[0], title: d[1], file: svgBoxes(...d) }));
 
+const screenshotFigures = [
+  { file: 'screenshots/home_page.png', title: 'Home page runtime screenshot' },
+  { file: 'screenshots/login_page.png', title: 'Login page runtime screenshot' }
+].filter(s => fs.existsSync(path.join(out, s.file)));
+
 function table(headers, rows) {
   return `<table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
@@ -264,6 +269,7 @@ ${diagrams.map((d,i)=>fig(d, i+1)).join('')}
 ${longAcademicBlock('results', 32)}
 <h2>Screenshots and Visual Evidence</h2>
 ${para('Automated screenshot capture is attempted after document generation when a local frontend server is available. When runtime capture is not possible because a server or database is unavailable, the monograph package still includes source-derived diagrams and repository evidence. The diagrams in this chapter are inserted from Monograph_Project/diagrams and are suitable for academic submission as architectural evidence.')}
+${screenshotFigures.map((d,i)=>fig(d, i+9)).join('')}
 ${diagrams.map((d,i)=>fig(d, i+11)).join('')}
 <h2>Testing Results</h2>${table(['Test/evaluation area','Observed result from repository'],[['Backend compile/lint path','backend package exposes npm run lint and npm run build'],['API integrity','validate_api_integrity.ts exists for route validation'],['Data integrity','repair_data_integrity.ts and repairClassCodeNulls.ts exist'],['Seed data','seed.ts, seed_academy_data.js, create_super_admin scripts exist'],['Frontend runtime','Vite logs and runtime validation script are present'],['Security','Middleware chain applies authentication, permissions, branch scope, ownership, auditing, rate limiting, sanitization, CSRF, CORS, and Helmet']])}
 <h2>API, Database, Security, Web, and Mobile Results</h2>${table(['Result dimension','Evaluation'],[['API implementation',`${routes.length} route modules detected under backend/src/modules, mounted through /api`],['Database implementation',`${models.length} Mongoose models detected under backend/src/models`],['Web application','React route map includes protected dashboards, resources, finance, reports, attendance, roles, AI assistant, profile, login, registration, and home'],['Mobile application','Separate mobile frontend package uses the same core React/Vite dependency family'],['Security result','JWT verification is combined with session blacklist, account status checks, role profile permissions, route policy checks, ownership and audit middleware'],['UX result','Common UI components, localization, theme provider, app shell and dashboard layout create a coherent interface system']])}
@@ -275,12 +281,76 @@ ${para('Overall, Nokta Academy satisfies the expected goals of a university-leve
 <h1>Part 6: References</h1>${refs.map(r=>`<p class="ref">${esc(r)}</p>`).join('')}
 </body></html>`;
 
-fs.writeFileSync(path.join(out, 'thesis.html'), html, 'utf8');
+try {
+  fs.writeFileSync(path.join(out, 'thesis.html'), html, 'utf8');
+} catch (error) {
+  if (error && error.code === 'EBUSY') {
+    fs.writeFileSync(path.join(out, 'thesis_final.html'), html, 'utf8');
+  } else {
+    throw error;
+  }
+}
 fs.writeFileSync(path.join(out, 'project_structure', 'project_tree.txt'), walk('.',0,6).join('\n'), 'utf8');
 fs.writeFileSync(path.join(out, 'assets', 'analysis.json'), JSON.stringify({ models, routes, reactRoutes, featureDirs, deps, diagrams }, null, 2), 'utf8');
 
 // Create a lightweight RTF fallback so Word-compatible content exists even before conversion.
 const plain = html.replace(/<style[\s\S]*?<\/style>/g,'').replace(/<[^>]+>/g, '\n').replace(/\n{3,}/g, '\n\n');
 fs.writeFileSync(path.join(out, 'assets', 'thesis_content.txt'), plain, 'utf8');
+
+function xmlText(s) {
+  return esc(String(s || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''));
+}
+
+function wordParagraph(text, style = '') {
+  const styleXml = style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : '';
+  return `<w:p>${styleXml}<w:r><w:t xml:space="preserve">${xmlText(text)}</w:t></w:r></w:p>`;
+}
+
+function wordImage(relId, title, cx = 5940000, cy = 3200000) {
+  const id = relId.replace('rId', '');
+  return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${xmlText(title)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="${xmlText(title)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
+
+function makeDocx() {
+  const tmp = path.join(out, 'assets', 'docx_build');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.mkdirSync(path.join(tmp, '_rels'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'word', '_rels'), { recursive: true });
+  fs.mkdirSync(path.join(tmp, 'word', 'media'), { recursive: true });
+  const media = [...screenshotFigures, ...diagrams].filter(d => fs.existsSync(path.join(out, d.file))).map((d, idx) => {
+    const src = path.join(out, d.file);
+    const ext = path.extname(src).slice(1).toLowerCase();
+    const name = `media${idx + 1}.${ext}`;
+    fs.copyFileSync(src, path.join(tmp, 'word', 'media', name));
+    return { ...d, ext, name, relId: `rId${idx + 1}` };
+  });
+  const paragraphs = plain.split(/\n+/).map(x => x.trim()).filter(Boolean).slice(0, 900);
+  let body = '';
+  for (const line of paragraphs) {
+    if (/^(Nokta Academy Management System|Table of Contents|Part \d|References)$/i.test(line)) body += wordParagraph(line, 'Heading1');
+    else if (/^(Background|Problem|Objectives|Scope|Importance|Research|Project|Section|Backend|Database|Frontend|Screenshots|Testing|API|Scholarly|Functional|Non-functional)/i.test(line)) body += wordParagraph(line, 'Heading2');
+    else body += wordParagraph(line);
+  }
+  body += wordParagraph('Inserted Screenshots and Diagrams', 'Heading1');
+  media.forEach((m, i) => {
+    body += wordImage(m.relId, m.title || m.name, m.ext === 'png' ? 5940000 : 5940000, m.ext === 'png' ? 4200000 : 3200000);
+    body += wordParagraph(`Figure ${i + 1}. ${m.title || m.name}.`);
+  });
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>`;
+  const types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="svg" ContentType="image/svg+xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${media.map(m => `<Relationship Id="${m.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${m.name}"/>`).join('')}</Relationships>`;
+  fs.writeFileSync(path.join(tmp, '[Content_Types].xml'), types);
+  fs.writeFileSync(path.join(tmp, '_rels', '.rels'), rootRels);
+  fs.writeFileSync(path.join(tmp, 'word', 'document.xml'), docXml);
+  fs.writeFileSync(path.join(tmp, 'word', '_rels', 'document.xml.rels'), rels);
+  const zipPath = path.join(out, 'thesis.zip');
+  fs.rmSync(zipPath, { force: true });
+  fs.rmSync(path.join(out, 'thesis.docx'), { force: true });
+  spawnSync('powershell.exe', ['-NoProfile', '-Command', `Compress-Archive -Path '${tmp.replace(/'/g, "''")}\\*' -DestinationPath '${zipPath.replace(/'/g, "''")}' -Force`], { stdio: 'inherit' });
+  fs.renameSync(zipPath, path.join(out, 'thesis.docx'));
+}
+
+makeDocx();
 
 console.log(`Generated monograph source package at ${out}`);
